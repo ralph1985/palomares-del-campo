@@ -38,6 +38,18 @@ test.describe('current affairs sections', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Agenda' })).toBeVisible();
     const upcoming = page.locator('[data-agenda-list="upcoming"]');
     const currentDeadline = upcoming.locator('[data-item-id="municipal:jccm-thermalism-2026"]');
+    await expect(currentDeadline).toHaveCount(1);
+    const nextUpcomingPage = page
+      .getByRole('navigation', { name: 'Páginas de próximas fechas' })
+      .getByRole('button', { name: 'Siguiente' });
+    for (
+      let pageNumber = 1;
+      pageNumber < 10 && !(await currentDeadline.isVisible());
+      pageNumber += 1
+    ) {
+      if (!(await nextUpcomingPage.isEnabled())) break;
+      await nextUpcomingPage.click();
+    }
     await expect(currentDeadline).toBeVisible();
     await expect(currentDeadline).toContainText('Solicitudes del Termalismo JCCM 2026');
     await expect(currentDeadline.locator('a')).toHaveAttribute('href', /1508150/);
