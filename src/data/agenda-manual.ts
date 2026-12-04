@@ -73,6 +73,21 @@ const elderJornadasSource = {
 /* El aviso específico del eclipse cita 19:00 y 19:30; se conserva sin hora única. */
 export const manualAgendaItems: AgendaItem[] = [
   {
+    id: 'bando:1682177:1',
+    kind: 'event',
+    title: 'Encendido navideño y chocolatada solidaria',
+    startDate: '2026-12-05',
+    startTime: '18:00',
+    category: 'Cultura y ocio',
+    location: 'Plaza del Coso',
+    summary: 'Chocolatada a beneficio de la asociación Cambiando Vidas con Elsa.',
+    source: {
+      label: 'Palomares del Campo Informa',
+      href: 'https://www.bandomovil.com/palomaresdelcampo/1682177/0',
+      publishedAt: '2026-11-17',
+    },
+  },
+  {
     id: 'municipal:health-workshops-2026',
     kind: 'event',
     title: 'Talleres de Salud y Actividades Comunitarias',
