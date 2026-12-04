@@ -708,6 +708,22 @@ export const agendaBandosItems: AgendaItem[] = [
     },
   },
   {
+    id: 'bando:1682177:1',
+    kind: 'event',
+    title: 'Encendido navideño 2026',
+    startDate: '2026-12-05',
+    startTime: '18:00',
+    category: 'Actividad pública',
+    location: 'Plaza del Coso',
+    summary:
+      '🎄ENCENDIDO NAVIDEÑO 2026🎄¡Palomareños! Ya se va acercando la Navidad y, un año más, nuestro pueblo vuelve a llenarse de ilusión, luces, color y, lo más importante: solidaridad. Este año, con nuestra ya tradicional chocolatada, aportaremos nuestro granito de arena a la lucha…',
+    source: {
+      label: 'Palomares del Campo Informa',
+      href: 'https://www.bandomovil.com/vercomunicado.php?cod_municipio=palomaresdelcampo&id=1682177',
+      publishedAt: '2026-11-17T09:39:44.000Z',
+    },
+  },
+  {
     id: 'bando:1680560:1',
     kind: 'event',
     title: 'Visita a Madrid',
