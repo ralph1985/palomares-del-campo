@@ -298,34 +298,30 @@ test('keeps the homepage service links high-contrast on hover and keyboard focus
     },
   ];
 
+  const checkContrast = async (item: (typeof cases)[number]) => {
+    const colors = await page.evaluate(({ surfaceSelector, linkSelector }) => {
+      const surface = document.querySelector<HTMLElement>(surfaceSelector);
+      const target = document.querySelector<HTMLElement>(linkSelector);
+      if (!surface || !target) throw new Error('Missing homepage service-link contrast target');
+      return {
+        foreground: getComputedStyle(target).color,
+        background: getComputedStyle(surface).backgroundColor,
+      };
+    }, item);
+    expect(contrastRatio(colors.foreground, colors.background)).toBeGreaterThanOrEqual(4.5);
+    return colors.background;
+  };
+
+  for (const item of cases) {
+    await expect(page.locator(item.linkSelector)).toBeVisible();
+    await checkContrast(item);
+  }
+
+  // Keep the native tab sequence uninterrupted; blurring after a hover can move its start point.
   for (const item of cases) {
     const link = page.locator(item.linkSelector);
-    await expect(link).toBeVisible();
-
-    const checkContrast = async () => {
-      const colors = await page.evaluate(({ surfaceSelector, linkSelector }) => {
-        const surface = document.querySelector<HTMLElement>(surfaceSelector);
-        const target = document.querySelector<HTMLElement>(linkSelector);
-        if (!surface || !target) throw new Error('Missing homepage service-link contrast target');
-        return {
-          foreground: getComputedStyle(target).color,
-          background: getComputedStyle(surface).backgroundColor,
-        };
-      }, item);
-      expect(contrastRatio(colors.foreground, colors.background)).toBeGreaterThanOrEqual(4.5);
-      return colors.background;
-    };
-
-    await checkContrast();
-    await link.hover();
-    await checkContrast();
-
-    await page.evaluate(() => {
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    });
     let focused = false;
     for (let attempt = 0; attempt < 30 && !focused; attempt += 1) {
-      await page.mouse.move(0, 0);
       await page.keyboard.press('Tab');
       focused = await link.evaluate((element) => document.activeElement === element);
     }
@@ -333,9 +329,16 @@ test('keeps the homepage service links high-contrast on hover and keyboard focus
     await expect
       .poll(() => link.evaluate((element) => element.matches(':focus-visible')))
       .toBe(true);
-    const background = await checkContrast();
+    const background = await checkContrast(item);
     const outlineColor = await link.evaluate((element) => getComputedStyle(element).outlineColor);
     expect(contrastRatio(outlineColor, background)).toBeGreaterThanOrEqual(3);
+  }
+
+  // Mouse hover gets its own fresh page so focus styles cannot satisfy this check.
+  await page.goto('/');
+  for (const item of cases) {
+    await page.locator(item.linkSelector).hover();
+    await checkContrast(item);
   }
 });
 
