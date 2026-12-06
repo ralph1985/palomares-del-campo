@@ -1,0 +1,41 @@
+<section class="holiday-postcard" data-holiday-postcard hidden aria-labelledby="holiday-title">
+  <h2 id="holiday-title" class="ui-visually-hidden">
+    Felices fiestas, Palomares
+  </h2>
+  <p class="ui-visually-hidden">Que estas fiestas nos encuentren cerca de los nuestros.</p>
+  <img
+    data-holiday-image
+    data-src="/images/temporada/palomares-navidad.webp"
+    width="1200"
+    height="800"
+    decoding="async"
+    alt="Ilustración invernal de la iglesia de Nuestra Señora de la Asunción de Palomares del Campo, con nieve y luces navideñas."
+  />
+</section>
+<script>
+  import { isHolidaySeason } from '../../scripts/holiday-season';
+
+  const postcard = document.querySelector<HTMLElement>('[data-holiday-postcard]');
+  const image = postcard?.querySelector<HTMLImageElement>('[data-holiday-image]');
+  const source = image?.dataset.src;
+
+  if (postcard && image && source && isHolidaySeason(new Date())) {
+    image.addEventListener('load', () => (postcard.hidden = false), { once: true });
+    image.src = source;
+  }
+</script>
+<style>
+  .holiday-postcard {
+    width: min(100% - 2.5rem, 42rem);
+    margin-inline: auto;
+    padding-block: clamp(1.75rem, 4vw, 3.5rem);
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+  }
+</style>
