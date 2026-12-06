@@ -4,6 +4,12 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 ## [Unreleased]
 
+### 2026-12-06
+
+#### Added
+
+- Postal de fiestas en portada, con la iglesia de la Asunción nevada. Se muestra cada año del 6 de diciembre al 7 de enero, según la hora peninsular.
+
 ### 2026-11-17
 
 #### Fixed
