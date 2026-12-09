@@ -770,6 +770,29 @@ Horarios de autobús de lunes a viernes. Salida a las 8:00.
     expect(merged[0]?.startTime).toBe('11:00');
   });
 
+  it('dates the parking notice on the confirmed day, not the possible second day', () => {
+    const source = {
+      title: 'INFORMAR',
+      category: 'Info General',
+      publishedAt: '2026-12-08T12:19:41.000Z',
+      sourceName: 'Palomares del Campo Informa',
+      sourceUrl:
+        'https://www.bandomovil.com/vercomunicado.php?cod_municipio=palomaresdelcampo&id=1694424',
+      sourceId: '1694424',
+      body: 'Se aconseja no estacionar vehículos durante el día de mañana día 9 y posiblemente 10 de diciembre en las calles siguientes: Calle Iglesia, Santo Cristo de la Paz y San Isidro.',
+    };
+
+    const items = deriveAgendaItemsFromBando(source);
+    expect(items).toMatchObject([
+      { id: 'bando:1694424:1', kind: 'service', startDate: '2026-12-09' },
+    ]);
+    expect(items[0]?.endDate).toBeUndefined();
+    expect(items[0]?.summary).toContain('posiblemente 10 de diciembre');
+    expect(
+      deriveAgendaItemsFromBando({ ...source, body: source.body.replace('día 9', 'día 8') }),
+    ).toEqual([]);
+  });
+
   it('does not misread de la mañana as a relative tomorrow date', () => {
     expect(
       deriveAgendaItemsFromBando({
