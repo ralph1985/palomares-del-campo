@@ -283,6 +283,23 @@ function getDayOnlyDatesFromBody(body: string, publishedAt: string): AgendaDateR
 
 function getAgendaDatesFromBando(source: BandoAgendaSource): AgendaDateRange[] {
   const text = normalize(source.body);
+  // A possible second day is not an end date or a separate confirmed occurrence.
+  const confirmedTomorrow = text.match(
+    /\bmanana\s+dia\s+(\d{1,2})\s+y\s+posiblemente\s+(?:el\s+)?\d{1,2}\s+de\s+\w+\b/,
+  );
+  if (confirmedTomorrow) {
+    const published = getMadridDate(source.publishedAt);
+    if (!published) return [];
+    const tomorrow = new Date(Date.UTC(published.year, published.month - 1, published.day + 1));
+    if (tomorrow.getUTCDate() !== Number(confirmedTomorrow[1])) return [];
+    const startDate = isoDate(
+      tomorrow.getUTCFullYear(),
+      tomorrow.getUTCMonth() + 1,
+      tomorrow.getUTCDate(),
+    );
+    return startDate ? [{ startDate }] : [];
+  }
+
   const dateRange = getDateRangeFromBody(source.body, source.publishedAt);
   if (dateRange) return [dateRange];
 
@@ -329,7 +346,9 @@ function getKind(source: BandoAgendaSource): AgendaItemKind | null {
     /\b(?:pago|abono)\b[^.\n]{0,160}\b(?:antes\s+del?|hasta\s+el)\b/.test(text);
   if (explicitDeadline) return 'deadline';
   if (
-    /\b(dni electronico|vacunacion|dentista|fisioterapia|servicio)\b/.test(text) ||
+    /\b(dni electronico|vacunacion|dentista|fisioterapia|servicio|se aconseja no estacionar)\b/.test(
+      text,
+    ) ||
     /\b(cita|consulta)\b/.test(title)
   )
     return 'service';

@@ -727,7 +727,7 @@ export const agendaBandosItems: AgendaItem[] = [
     id: 'bando:1694424:1',
     kind: 'service',
     title: 'Informar',
-    startDate: '2026-12-10',
+    startDate: '2026-12-09',
     category: 'Servicio público',
     summary:
       'Se pone en conocimiento de todos los vecinos que, con motivo de las obras que se estran llevando a cabo, se aconseja no estacionar vehiculos, durante el día de mañana día 9 y posiblemente 10 de diciembre en las calles siguientes: Calle Iglesia Santo Cristo de la Paz San Isidro',
