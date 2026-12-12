@@ -38,4 +38,16 @@ describe('JARVIS message delivery', () => {
       renderJarvisMessage(message).match(/Asistente de la web de Palomares del Campo/g),
     ).toHaveLength(1);
   });
+
+  it('describes preparation accurately and keeps the blind copy on queued clarifications', () => {
+    const outgoing = received(testContext()).outbox[0];
+    if (!outgoing) throw new Error('Missing fixture.');
+    const payload = testMailPayload(
+      { ...mailConfig(), mode: 'prepare', sendEnabled: true },
+      { ...outgoing, messageId: '<message@example.test>' },
+    );
+    expect(payload.text).toContain('Edición en preparación');
+    expect(payload.text).not.toContain('Prueba de correo');
+    expect(payload.bcc).toBe('worker@example.test');
+  });
 });

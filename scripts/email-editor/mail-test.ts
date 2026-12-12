@@ -23,14 +23,18 @@ export interface MailTestReport {
 
 export class MailTestError extends Error {}
 
-function assertTestState(state: EditorState, config: MailTestConfiguration): void {
+export function assertMailboxState(state: EditorState, config: MailTestConfiguration): void {
   if (
     (state.mailbox &&
       (state.mailbox.account !== config.account ||
         state.mailbox.mailbox !== config.imap.mailbox)) ||
     state.requests.some(
       (request) =>
-        !['received', 'clarifying', 'blocked'].includes(request.status) ||
+        !(
+          config.mode === 'prepare'
+            ? ['received', 'clarifying', 'queued', 'editing', 'checking', 'blocked']
+            : ['received', 'clarifying', 'blocked']
+        ).includes(request.status) ||
         request.review !== null ||
         request.reviewHistory.length ||
         request.publication !== null ||
@@ -65,7 +69,7 @@ export async function runMailTest(
     if (!domain) throw new Error('Missing outgoing Message-ID domain.');
     const runtime = { ...context, messageIdDomain: domain };
     let state = await store.read();
-    assertTestState(state, config);
+    assertMailboxState(state, config);
     if (
       operation === 'poll' &&
       config.authMode === 'trusted-headers' &&
@@ -138,7 +142,7 @@ export async function runMailTest(
           }
           report.inspected += 1;
           state = await store.read();
-          assertTestState(state, config);
+          assertMailboxState(state, config);
           let admitted = false;
           if (
             metadata.size <= maximumMailBytes &&
@@ -171,7 +175,7 @@ export async function runMailTest(
                   const request = next.requests.find((item) =>
                     item.messages.some((message) => message.messageId === normalized.messageId),
                   );
-                  if (request?.status === 'received') {
+                  if (request?.status === 'received' && config.mode === 'mail-test') {
                     if (request.messages.length === 1) {
                       next = askQuestion(next, request.id, testQuestionMessage, runtime);
                     } else {
@@ -206,7 +210,7 @@ export async function runMailTest(
           .filter((item) => item.status === 'pending')
           .slice(0, 20)) {
           const current = await store.read();
-          assertTestState(current, config);
+          assertMailboxState(current, config);
           const request = getRequest(current, message.requestId);
           if (!request.messages.some((input) => input.messageId === message.inReplyTo))
             throw new Error('Unbound outgoing test message.');

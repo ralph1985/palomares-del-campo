@@ -10,6 +10,7 @@ import { update } from '../../scripts/email-editor/core.ts';
 import { mailConfig, rawHeaders, rawMail } from '../fixtures/email-editor-mail.ts';
 import { received, testContext } from '../fixtures/email-editor.ts';
 import type { OutgoingMessage } from '../../scripts/email-editor/types.ts';
+import { queueRequest, startEditing } from '../../scripts/email-editor/workflow.ts';
 
 let temporary: string;
 beforeEach(async () => {
@@ -46,6 +47,36 @@ async function harness(sendEnabled = false) {
 }
 
 describe('controlled IMAP/SMTP test cycle', () => {
+  it('receives real preparation inputs without demo questions and keeps polling during editing', async () => {
+    const h = await harness();
+    h.config.mode = 'prepare';
+    await h.run('initialize');
+    h.add(11);
+    expect((await h.run()).admitted).toBe(1);
+    let state = await h.store.read();
+    const request = state.requests[0];
+    if (!request) throw new Error('Missing fixture.');
+    expect(request.status).toBe('received');
+    expect(state.outbox).toHaveLength(1);
+    await h.store.transact((current) =>
+      startEditing(queueRequest(current, request.id, h.context), request.id, h.context),
+    );
+    h.add(
+      12,
+      rawMail({ uid: 12, body: 'Mejor cambia el título.', inReplyTo: '<mail-11@example.test>' }),
+    );
+    expect((await h.run()).admitted).toBe(1);
+    state = await h.store.read();
+    expect(state.requests[0]?.messages).toHaveLength(2);
+    expect(state.requests[0]?.status).toBe('received');
+    expect(state.outbox).toHaveLength(1);
+    expect(h.send).not.toHaveBeenCalled();
+    h.config.mode = 'mail-test';
+    await h.store.transact((current) =>
+      startEditing(queueRequest(current, request.id, h.context), request.id, h.context),
+    );
+    await expect(h.run()).rejects.toThrow('exclusivo');
+  });
   it('initializes at UIDNEXT without downloading or acknowledging history and never resets an initialized cursor', async () => {
     const h = await harness();
     await expect(h.run()).rejects.toThrow('Inicializa');

@@ -86,6 +86,8 @@ describe('constrained editorial drafts', () => {
     ['home.0.href', '/paisaje/', '/inexistente/'],
     ['contact.email', 'info@example.test', 'no-email'],
     ['contact.phone', '123 456 789', 'llámame'],
+    ['contact.phone', '123 456 789', '-------'],
+    ['contact.email', 'info@example.test', 'a?body=texto@example.test'],
   ])('rejects invalid/unregistered replacement %s -> %s -> %s', (id, before, after) => {
     expect(() =>
       prepareEditorialDraft(editorialSnapshot(sources), sources, ready(id, before, after)),

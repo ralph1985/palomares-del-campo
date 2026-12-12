@@ -45,7 +45,7 @@ export function testMailPayload(config: MailTestConfiguration, message: Outgoing
     bcc: config.policy.ownAddress,
     envelope: { from: config.policy.ownAddress, to: recipients },
     subject: `Re: ${message.subject}`,
-    text: renderJarvisMessage(message.text),
+    text: renderJarvisMessage(message.text, config.mode),
     messageId: message.messageId,
     inReplyTo: message.inReplyTo,
     references: message.references,

@@ -15,6 +15,8 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 - Mejoradas las respuestas del editor con identidad y firma de JARVIS, instrucciones claras y CCO al propio buzón. La prueba de conversación confirma la respuesta recibida sin repetir la misma pregunta; los mensajes ya enviados se conservan.
 - Añadido un preparador de borradores editoriales con Codex: catálogo de campos permitidos, validación de sustituciones y detección de versiones desactualizadas. La demo conserva el borrador privado sin modificar la web; la conexión con correo, worktrees y Preview sigue pendiente.
 
+- Conectada la preparación manual de solicitudes de correo con Codex y worktrees propios desde `origin/main`: planes durables, aclaraciones en el hilo, reanudación, exclusión entre workers y rechazo de resultados obsoletos o cambios manuales. GitHub, Preview y publicación siguen pendientes.
+
 ### 2026-12-06
 
 #### Added

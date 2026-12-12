@@ -91,6 +91,18 @@ export interface EditorState {
   receipts: Receipt[];
   outbox: OutgoingMessage[];
   mailbox: MailboxCursor | null;
+  preparations: EditorialPreparation[];
+}
+
+export interface EditorialPreparation {
+  id: string;
+  requestId: string;
+  sourceMessageId: string;
+  baseSha: string;
+  snapshotDigest: string;
+  branch: string;
+  status: 'planning' | 'planned' | 'prepared' | 'clarified' | 'blocked' | 'failed' | 'superseded';
+  decision: import('./editorial-decision.ts').EditorialDecision | null;
 }
 
 export interface MailboxCursor {
@@ -132,4 +144,5 @@ export const emptyState = (): EditorState => ({
   receipts: [],
   outbox: [],
   mailbox: null,
+  preparations: [],
 });

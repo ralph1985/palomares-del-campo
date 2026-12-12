@@ -37,7 +37,7 @@ async function main(): Promise<void> {
     createTestSender(config),
   );
   console.log(
-    `PRUEBA DE CORREO: inicializado=${report.initialized}; inspeccionados=${report.inspected}; admitidos=${report.admitted}; omitidos=${report.skipped}; enviados=${report.sent}; inciertos=${report.uncertain}. Sin edición ni publicación.`,
+    `CORREO (${config.mode}): inicializado=${report.initialized}; inspeccionados=${report.inspected}; admitidos=${report.admitted}; omitidos=${report.skipped}; enviados=${report.sent}; inciertos=${report.uncertain}. La consulta no ejecuta ediciones ni publica.`,
   );
   if (report.uncertain) process.exitCode = 1;
 }

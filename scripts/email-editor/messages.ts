@@ -39,6 +39,13 @@ export function administratorMessage(id: string, reason: string): string {
   return `Necesito tu revisión para continuar con la solicitud ${id}.\n\nMotivo: ${reason}.\nConsulta el registro privado para ver los detalles.`;
 }
 
-export function renderJarvisMessage(text: string): string {
-  return `Prueba de correo: esta respuesta no modifica ni publica la web.\n\n${text}\n\n—\n${jarvisIdentity.signature}`;
+export function renderJarvisMessage(
+  text: string,
+  mode: 'mail-test' | 'prepare' = 'mail-test',
+): string {
+  const notice =
+    mode === 'mail-test'
+      ? 'Prueba de correo: esta respuesta no modifica ni publica la web.'
+      : 'Edición en preparación: los cambios aún no están publicados.';
+  return `${notice}\n\n${text}\n\n—\n${jarvisIdentity.signature}`;
 }

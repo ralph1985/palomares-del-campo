@@ -6,6 +6,7 @@ import type { EditorPolicy } from './types.ts';
 export class MailConfigurationError extends Error {}
 
 export interface MailTestConfiguration {
+  mode: 'mail-test' | 'prepare';
   policy: EditorPolicy;
   account: string;
   stateDirectory: string;
@@ -42,7 +43,9 @@ export function readMailTestConfiguration(env: NodeJS.ProcessEnv): MailTestConfi
     if (!/^[a-zA-Z0-9][a-zA-Z0-9.-]*$/.test(value)) return invalid(key);
     return value;
   };
-  if (env.WEB_EDIT_MODE !== 'mail-test') return invalid('WEB_EDIT_MODE (solo mail-test)');
+  const mode = env.WEB_EDIT_MODE;
+  if (mode !== 'mail-test' && mode !== 'prepare')
+    return invalid('WEB_EDIT_MODE (mail-test o prepare)');
   if (flag('WEB_EDIT_REUSE_BANDOS_MAILBOX')) {
     return invalid('WEB_EDIT_REUSE_BANDOS_MAILBOX (el editor requiere un buzón independiente)');
   }
@@ -98,6 +101,7 @@ export function readMailTestConfiguration(env: NodeJS.ProcessEnv): MailTestConfi
         : required('WEB_EDIT_SMTP_PASSWORD'),
   };
   return {
+    mode,
     policy,
     testSender,
     stateDirectory,

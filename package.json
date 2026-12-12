@@ -30,7 +30,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "email-editor:edit-demo": "node --import tsx scripts/email-editor/editorial-demo.ts"
+    "email-editor:edit-demo": "node --import tsx scripts/email-editor/editorial-demo.ts",
+    "email-editor:prepare": "node --import tsx scripts/email-editor/prepare-cli.ts"
   },
   "dependencies": {
     "@types/leaflet": "1.9.20",

@@ -1,0 +1,71 @@
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { testMailEnvironment, mailConfig } from '../fixtures/email-editor-mail.ts';
+import { received, testContext } from '../fixtures/email-editor.ts';
+import { EditorStore } from '../../scripts/email-editor/store.ts';
+import { update } from '../../scripts/email-editor/core.ts';
+
+const execute = promisify(execFile);
+let temporary: string;
+beforeEach(async () => {
+  temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'prepare-cli-test-'));
+});
+afterEach(async () => {
+  await fs.rm(temporary, { recursive: true, force: true });
+});
+
+const run = (args: string[], mode = 'mail-test') =>
+  execute(process.execPath, ['--import', 'tsx', 'scripts/email-editor/prepare-cli.ts', ...args], {
+    env: {
+      ...process.env,
+      ...testMailEnvironment,
+      WEB_EDIT_MODE: mode,
+      WEB_EDIT_STATE_DIR: path.join(temporary, 'state'),
+    },
+  });
+
+describe('manual editorial preparation CLI', () => {
+  it('lists only request identifiers and statuses without model, mail or Git operations', async () => {
+    const store = await EditorStore.open(path.join(temporary, 'state'));
+    await store.transact(() => received(testContext()));
+    const result = await run(['--list']);
+    const parsed: unknown = JSON.parse(result.stdout);
+    expect(parsed).toEqual({ requests: [{ id: 'fixture-1', status: 'received' }] });
+    expect(result.stdout).not.toContain('editor@example.test');
+    expect(await fs.readdir(path.join(temporary, 'state'))).toEqual(['state.json']);
+  });
+  it('requires explicit preparation mode and valid arguments before any model or Git action', async () => {
+    for (const args of [[], ['--publish'], ['--request', 'fixture-1']]) {
+      await expect(run(args)).rejects.toMatchObject({ code: 1 });
+    }
+    await expect(run(['--request', '../private'], 'prepare')).rejects.toMatchObject({ code: 1 });
+    expect(await fs.readdir(path.join(temporary, 'state'))).toEqual([]);
+  });
+  it('fails with a redacted diagnostic on an unknown request in a valid mailbox state', async () => {
+    const store = await EditorStore.open(path.join(temporary, 'state'));
+    const config = mailConfig();
+    await store.transact(() =>
+      update(received(testContext()), (state) => {
+        for (const request of state.requests)
+          for (const message of request.messages) {
+            message.account = config.account;
+            message.sourceHash = 'a'.repeat(64);
+          }
+      }),
+    );
+    try {
+      await run(['--request', 'unknown'], 'prepare');
+      throw new Error('Expected failure.');
+    } catch (error) {
+      expect(error).toMatchObject({ code: 1 });
+      if (!(error instanceof Error) || !('stderr' in error)) throw error;
+      expect(error.stderr).toContain('No se ha publicado ni enviado correo');
+      expect(error.stderr).not.toContain('fixture-password');
+    }
+    expect((await store.read()).preparations).toEqual([]);
+  });
+});

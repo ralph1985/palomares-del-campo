@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import ts from 'typescript';
-import { address, choice, list, nonempty, record, unique } from './validation.ts';
+import { address, unique } from './validation.ts';
+import { parseEditorialDecision, type EditorialDecision } from './editorial-decision.ts';
+export {
+  parseEditorialDecision,
+  type EditorialDecision,
+  type EditorialChange,
+} from './editorial-decision.ts';
 
 export const editorialFiles = [
   'src/data/home.ts',
@@ -20,16 +26,6 @@ interface LocatedField extends EditorialField {
   file: EditorialFile;
   start: number;
   end: number;
-}
-export interface EditorialChange {
-  fieldId: string;
-  expectedValue: string;
-  newValue: string;
-}
-export interface EditorialDecision {
-  action: 'clarify' | 'blocked' | 'ready';
-  message: string;
-  changes: EditorialChange[];
 }
 export interface EditorialSnapshot {
   sources: EditorialSources;
@@ -147,37 +143,6 @@ export function editorialSnapshot(sources: EditorialSources): EditorialSnapshot 
   return { sources: { ...sources }, digest, fields };
 }
 
-function exactKeys(object: Record<string, unknown>, keys: string[]): void {
-  if (
-    Object.keys(object).length !== keys.length ||
-    keys.some((key) => !Object.hasOwn(object, key))
-  ) {
-    throw new Error('Unexpected editorial decision keys.');
-  }
-}
-
-export function parseEditorialDecision(input: unknown): EditorialDecision {
-  const object = record(input);
-  exactKeys(object, ['action', 'message', 'changes']);
-  const action = choice(object.action, ['clarify', 'blocked', 'ready']);
-  const message = nonempty(object.message);
-  if (message.length > 2000) throw new Error('Editorial message too long.');
-  const changes = list(object.changes, (input) => {
-    const change = record(input);
-    exactKeys(change, ['fieldId', 'expectedValue', 'newValue']);
-    return {
-      fieldId: nonempty(change.fieldId),
-      expectedValue: nonempty(change.expectedValue),
-      newValue: nonempty(change.newValue),
-    };
-  });
-  unique(changes.map((change) => change.fieldId));
-  if (changes.length > 12 || (action === 'ready' ? changes.length === 0 : changes.length !== 0)) {
-    throw new Error('Invalid editorial decision changes.');
-  }
-  return { action, message, changes };
-}
-
 function validateValue(value: string, kind: FieldKind): void {
   if (
     value.length > 1200 ||
@@ -187,8 +152,16 @@ function validateValue(value: string, kind: FieldKind): void {
   ) {
     throw new Error('Invalid editorial text.');
   }
-  if (kind === 'email') address(value);
-  if (kind === 'phone' && !/^\+?[\d ()-]{7,24}$/.test(value)) throw new Error('Invalid phone.');
+  if (kind === 'email') {
+    address(value);
+    if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+$/.test(value))
+      throw new Error('Invalid contact email.');
+  }
+  if (
+    kind === 'phone' &&
+    (!/^\+?[\d ()-]{7,24}$/.test(value) || !/^\+?\d{7,15}$/.test(value.replace(/[ ()-]/g, '')))
+  )
+    throw new Error('Invalid phone.');
   // Only existing site routes: no new remote destinations, protocols or tracking parameters.
   if (kind === 'link' && !/^\/[a-z0-9/-]*(?:#[a-z0-9-]+)?$/.test(value)) {
     throw new Error('Invalid editorial link.');

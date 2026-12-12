@@ -109,6 +109,11 @@ export class EditorStore {
     return this.withLock('mail-session.lock', run);
   }
 
+  /** One long-running editorial worker; mailbox polling keeps its separate lease. */
+  async editingSession<T>(run: () => Promise<T>): Promise<T> {
+    return this.withLock('editing-session.lock', run);
+  }
+
   async saveSource(source: Uint8Array): Promise<string> {
     if (source.byteLength > maximumMailBytes)
       throw new Error('Message source exceeds the size limit.');
