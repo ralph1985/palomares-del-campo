@@ -12,10 +12,13 @@ export const editorialFiles = [
   'src/data/home.ts',
   'src/data/services.ts',
   'src/data/site-footer.ts',
+  'src/layouts/BaseLayout.astro',
 ] as const;
 export type EditorialFile = (typeof editorialFiles)[number];
 export type EditorialSources = Record<EditorialFile, string>;
-type FieldKind = 'text' | 'link' | 'email' | 'phone';
+type FieldKind = 'text' | 'link' | 'email' | 'phone' | 'visibility';
+const visibleNotice = '<MunicipalReviewNotice />';
+const hiddenHomeNotice = "{Astro.url.pathname !== '/' && <MunicipalReviewNotice />}";
 export interface EditorialField {
   id: string;
   label: string;
@@ -50,6 +53,25 @@ function properties(node: ts.ObjectLiteralExpression): Map<string, ts.Expression
 function locate(sources: EditorialSources): LocatedField[] {
   const fields: LocatedField[] = [];
   for (const file of editorialFiles) {
+    if (file === 'src/layouts/BaseLayout.astro') {
+      const text = sources[file];
+      if (text.split(visibleNotice).length !== 2)
+        throw new Error('Unsupported review notice structure.');
+      const hidden = text.includes(hiddenHomeNotice);
+      const needle = hidden ? hiddenHomeNotice : visibleNotice;
+      const start = text.indexOf(needle);
+      fields.push({
+        id: 'home.reviewNotice',
+        label:
+          'Portada: visibilidad del aviso «Información en revisión»; solo portada, otras páginas conservadas',
+        value: hidden ? 'hidden' : 'visible',
+        kind: 'visibility',
+        file,
+        start,
+        end: start + needle.length,
+      });
+      continue;
+    }
     const source = ts.createSourceFile(file, sources[file], ts.ScriptTarget.Latest, true);
     // A parse check also rejects malformed, recovered ASTs before reading their literals.
     const diagnostics = ts.transpileModule(sources[file], {
@@ -186,6 +208,17 @@ export function prepareEditorialDraft(
       throw new Error('Unknown, stale or unchanged editorial field.');
     }
     validateValue(change.newValue, field.kind);
+    if (field.kind === 'visibility') {
+      if (!['visible', 'hidden'].includes(change.newValue))
+        throw new Error('Invalid visibility value.');
+      edits.push({
+        file: field.file,
+        start: field.start,
+        end: field.end,
+        text: change.newValue === 'hidden' ? hiddenHomeNotice : visibleNotice,
+      });
+      continue;
+    }
     if (
       field.kind === 'link' &&
       !fields.some((item) => item.kind === 'link' && item.value === change.newValue)

@@ -16,6 +16,7 @@ import {
 import { readEditorialModelConfiguration } from '../../scripts/email-editor/editorial-model.ts';
 
 const sources: EditorialSources = {
+  'src/layouts/BaseLayout.astro': '<html lang="es">\n    <MunicipalReviewNotice />\n</html>\n',
   'src/data/home.ts': `export const homeEditorialEntries = [{title: 'Pasear', eyebrow: 'Paisaje', description: 'Un paseo.', linkLabel: 'Ver paisaje', href: '/paisaje/', accent: 'landscape'}, {title: 'Jugar', href: '/juego/'}];`,
   'src/data/services.ts': `export const services = [{id: 'bar-test', name: 'Bar', summary: 'Estado sin verificar.', status: 'documentado-provisional', source: {url: 'https://example.test/'}}];`,
   'src/data/site-footer.ts': `export const municipalContact = {name: 'Municipio', phone: '123 456 789', phoneHref: '123456789', email: 'info@example.test', address: 'Plaza', locality: 'Pueblo', contractingEmail: 'contratos@example.test', judicialDistrict: 'Distrito'};`,
@@ -27,6 +28,37 @@ const ready = (fieldId = 'home.0.title', expectedValue = 'Pasear', newValue = 'C
 });
 
 describe('constrained editorial drafts', () => {
+  it('hides the global review notice only on the home route through a fixed operation', () => {
+    const draft = prepareEditorialDraft(
+      editorialSnapshot(sources),
+      sources,
+      ready('home.reviewNotice', 'visible', 'hidden'),
+    );
+    expect(draft.changedFiles).toEqual(['src/layouts/BaseLayout.astro']);
+    expect(draft.sources['src/layouts/BaseLayout.astro']).toBe(
+      sources['src/layouts/BaseLayout.astro'].replace(
+        '<MunicipalReviewNotice />',
+        "{Astro.url.pathname !== '/' && <MunicipalReviewNotice />}",
+      ),
+    );
+    expect(
+      editorialSnapshot(draft.sources).fields.find((field) => field.id === 'home.reviewNotice')
+        ?.value,
+    ).toBe('hidden');
+    expect(() =>
+      prepareEditorialDraft(
+        editorialSnapshot(sources),
+        sources,
+        ready('home.reviewNotice', 'visible', '<script>'),
+      ),
+    ).toThrow();
+    expect(() =>
+      editorialSnapshot({
+        ...sources,
+        'src/layouts/BaseLayout.astro': '<MunicipalReviewNotice /><MunicipalReviewNotice />',
+      }),
+    ).toThrow('structure');
+  });
   it('prepares only registered literals, keeping code and unrelated fields intact', () => {
     const snapshot = editorialSnapshot(sources);
     const draft = prepareEditorialDraft(snapshot, sources, ready());

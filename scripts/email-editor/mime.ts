@@ -3,7 +3,8 @@ import type { IncomingMessage, EditorState } from './types.ts';
 import type { MailTestConfiguration } from './config.ts';
 import { parseIncomingMessage } from './schema.ts';
 import { maximumMailBytes, maximumHeaderBytes } from './mail-types.ts';
-import { verifySourceDkim } from './dkim.ts';
+import { verifySourceDkimEvidence } from './dkim.ts';
+import { signedBodyRequest } from './thread-binding.ts';
 
 const options = {
   forceRfc822Attachments: true,
@@ -51,10 +52,14 @@ export function authenticatedByProvider(email: Email, sender: string, authservId
 export function isolatedPlainText(text: string | undefined): string | null {
   if (text === undefined) return null;
   const lines = text.replaceAll('\r\n', '\n').split('\n');
-  const quote = lines.findIndex((line) =>
-    /^\s*>|^On .+wrote:\s*$|^El .+escribió:\s*$|^-- $|^-{2,}\s*(Original Message|Mensaje original)/i.test(
-      line,
-    ),
+  const quote = lines.findIndex(
+    (line, index) =>
+      /^\s*>|^On .+wrote:\s*$|^El .+escribió:\s*$|^-- $|^-{2,}\s*(Original Message|Mensaje original)/i.test(
+        line,
+      ) ||
+      (/^_{5,}\s*$/.test(line) &&
+        /^(?:De|From):\s/.test(lines[index + 1] ?? '') &&
+        lines.slice(index + 2, index + 6).some((next) => /^(?:Asunto|Subject):\s/.test(next))),
   );
   const fresh = (quote < 0 ? lines : lines.slice(0, quote)).join('\n').trim();
   // An approval is accepted only when the entire plain body is the clean command.
@@ -101,7 +106,7 @@ function isCandidate(email: Email, config: MailTestConfiguration, state: EditorS
     headers(email, 'list-id').length
   )
     return false;
-  if (email.subject?.startsWith('[WEB PALOMARES]')) return true;
+  if (email.subject?.replace(/^(?:re:\s*)+/i, '').startsWith('[WEB PALOMARES]')) return true;
   const refs = [email.inReplyTo, ...messageReferences(email.references)];
   return state.requests.some(
     (request) =>
@@ -136,10 +141,24 @@ export async function normalizeSource(
     throw new Error('Message size exceeds the admitted limit.');
   const email = await PostalMime.parse(source, options);
   if (!isCandidate(email, config, state)) throw new Error('Message is not admitted for this test.');
-  if (config.authMode === 'dkim' && !(await verifySourceDkim(source, email, config))) {
-    throw new Error(
-      'The message does not have a valid aligned DKIM signature covering the request.',
-    );
+  const newText = isolatedPlainText(email.text);
+  let binding:
+    { threadRequestId: string | null; inReplyTo: null; references: string[] } | undefined;
+  if (config.authMode === 'dkim') {
+    const evidence = await verifySourceDkimEvidence(source, email, config);
+    if (!evidence)
+      throw new Error(
+        'The message does not have a valid aligned DKIM signature covering the request.',
+      );
+    if (!evidence.threadHeadersSigned) {
+      const requestId = signedBodyRequest(email.text, newText, email.from?.address ?? '', state);
+      if (
+        requestId === null &&
+        !email.subject?.replace(/^(?:re:\s*)+/i, '').startsWith('[WEB PALOMARES]')
+      )
+        throw new Error('No authenticated request topic.');
+      binding = { threadRequestId: requestId, inReplyTo: null, references: [] };
+    }
   }
   return parseIncomingMessage({
     account: config.account,
@@ -151,8 +170,9 @@ export async function normalizeSource(
     from: [email.from?.address],
     subject: email.subject ?? '',
     text: (email.text ?? '').replaceAll('\r\n', '\n'),
-    newText: isolatedPlainText(email.text),
+    newText,
     authenticated: true,
     automatic: false,
+    ...binding,
   });
 }

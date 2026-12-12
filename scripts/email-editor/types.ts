@@ -29,6 +29,8 @@ export interface IncomingMessage {
   automatic: boolean;
   /** SHA-256 of the original RFC822 message retained in private storage. */
   sourceHash?: string;
+  /** Verified signed-body binding; null explicitly detaches unsigned routing headers. */
+  threadRequestId?: string | null;
 }
 
 export interface Review {
@@ -70,7 +72,7 @@ export interface Receipt {
   requestId: string | null;
 }
 
-export const deliveryStatuses = ['pending', 'in_flight', 'sent', 'uncertain'] as const;
+export const deliveryStatuses = ['pending', 'in_flight', 'sent', 'uncertain', 'cancelled'] as const;
 export interface OutgoingMessage {
   id: string;
   requestId: string;

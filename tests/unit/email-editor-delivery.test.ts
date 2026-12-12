@@ -12,6 +12,7 @@ import { EditorStore } from '../../scripts/email-editor/store.ts';
 import { receiveMessage } from '../../scripts/email-editor/inbox.ts';
 import { update } from '../../scripts/email-editor/core.ts';
 import { parseState } from '../../scripts/email-editor/schema.ts';
+import { reconcileFailedPreview } from '../../scripts/email-editor/delivery-recovery.ts';
 import { SharedWorktreeBusyError } from '../../scripts/email-editor/worktree.ts';
 import { simulationPolicy, simulationPreview } from '../../scripts/email-editor/simulation.ts';
 import { editorialSources, editorialDecision } from '../fixtures/editorial-workspace.ts';
@@ -61,6 +62,44 @@ async function harness() {
   return { context, store, id, preparationId, workspace, remote, run };
 }
 describe('durable commit, PR and Preview delivery', () => {
+  it('reconciles a failed Preview only with matching fresh evidence and retains cancelled notices', async () => {
+    const h = await harness();
+    h.remote.observe.mockRejectedValueOnce(new DeliveryRejectedError('access'));
+    expect(await h.run()).toBe('failed');
+    const failed = await h.store.read();
+    expect(() =>
+      reconcileFailedPreview(
+        failed,
+        h.preparationId,
+        { ...simulationPreview, headSha: 'f'.repeat(40) },
+        simulationPolicy,
+        h.context,
+      ),
+    ).toThrow('evidence');
+    await h.store.transact((state) =>
+      reconcileFailedPreview(
+        state,
+        h.preparationId,
+        simulationPreview,
+        simulationPolicy,
+        h.context,
+      ),
+    );
+    const restored = await h.store.read();
+    expect(restored.deliveries[0]?.phase).toBe('offered');
+    expect(restored.requests[0]?.status).toBe('awaiting_approval');
+    expect(restored.outbox.filter((item) => item.status === 'cancelled')).toHaveLength(2);
+    expect(restored.outbox.at(-1)?.text).toContain('APROBAR ');
+    expect(() =>
+      reconcileFailedPreview(
+        restored,
+        h.preparationId,
+        simulationPreview,
+        simulationPolicy,
+        h.context,
+      ),
+    ).toThrow();
+  });
   it('records each intent before the effect and offers exactly one reviewed version', async () => {
     const h = await harness();
     const phase = async (name: string) =>

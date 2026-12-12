@@ -35,11 +35,16 @@ export function parseIncomingMessage(value: unknown): IncomingMessage {
     authenticated: v.boolean(item.authenticated),
     automatic: v.boolean(item.automatic),
     ...(item.sourceHash === undefined ? {} : { sourceHash: v.digest(item.sourceHash) }),
+    ...(item.threadRequestId === undefined
+      ? {}
+      : { threadRequestId: v.nullable(item.threadRequestId, v.identifier) }),
   };
   if (
     /[\r\n]/.test(message.subject) ||
     message.text.length > 100_000 ||
-    (message.newText !== null && !message.text.includes(message.newText))
+    (message.newText !== null && !message.text.includes(message.newText)) ||
+    (message.threadRequestId !== undefined &&
+      (message.inReplyTo !== null || message.references.length > 0))
   ) {
     throw new Error('Invalid normalized message content.');
   }

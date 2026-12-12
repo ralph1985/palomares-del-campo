@@ -1,6 +1,7 @@
 import type { EditorialDecision, EditorialSources } from '../../scripts/email-editor/editorial.ts';
 
 export const editorialSources: EditorialSources = {
+  'src/layouts/BaseLayout.astro': '<html lang="es">\n    <MunicipalReviewNotice />\n</html>\n',
   'src/data/home.ts':
     "export const homeEditorialEntries = [{title: 'Pasear', description: 'Un paseo.', href: '/paisaje/'}];\n",
   'src/data/services.ts':

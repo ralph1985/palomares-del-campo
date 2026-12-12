@@ -59,4 +59,14 @@ describe('JARVIS message delivery', () => {
       ),
     ).toContain('privado y temporal');
   });
+  it('never sends a pending notice superseded by a reconciled Preview', () => {
+    const message = received(testContext()).outbox[0];
+    if (!message) throw new Error('Missing fixture.');
+    expect(() =>
+      testMailPayload(
+        { ...mailConfig(), sendEnabled: true },
+        { ...message, status: 'cancelled', messageId: '<message@example.test>' },
+      ),
+    ).toThrow('scope');
+  });
 });

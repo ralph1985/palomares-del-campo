@@ -16,7 +16,15 @@ import { runMailTest } from '../../scripts/email-editor/mail-test.ts';
 import { EditorStore } from '../../scripts/email-editor/store.ts';
 import { emptyState } from '../../scripts/email-editor/types.ts';
 import { mailConfig, rawMail, rawHeaders } from '../fixtures/email-editor-mail.ts';
-import { testContext } from '../fixtures/email-editor.ts';
+import {
+  testContext,
+  received,
+  previewReady,
+  latestCode,
+  requestId,
+} from '../fixtures/email-editor.ts';
+import { receiveMessage } from '../../scripts/email-editor/inbox.ts';
+import { simulationPolicy } from '../../scripts/email-editor/simulation.ts';
 
 const keys = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -34,9 +42,13 @@ async function signedMail(
     domain?: string;
     maxBodyLength?: number;
     extraHeaders?: string[];
+    body?: string;
+    subject?: string;
   } = {},
 ) {
   const raw = rawMail({
+    ...(options.body === undefined ? {} : { body: options.body }),
+    ...(options.subject === undefined ? {} : { subject: options.subject }),
     extraHeaders: ['Date: Sat, 12 Dec 2026 10:00:00 +0000', ...(options.extraHeaders ?? [])],
   });
   const signed = await dkimSign(raw, {
@@ -62,6 +74,62 @@ afterEach(() => {
 });
 
 describe('local cryptographic DKIM verification', () => {
+  it('detaches unsigned routing headers instead of applying them to a known request', async () => {
+    const context = testContext();
+    const state = received(context);
+    const raw = await signedMail({
+      headers: headerList.replace(':in-reply-to:references', ''),
+      subject: 'Re: [WEB PALOMARES] Prueba',
+      extraHeaders: [
+        'In-Reply-To: <simulation-1@example.test>',
+        'References: <simulation-1@example.test>',
+      ],
+      body: 'Quita el aviso de la portada.\r\n\r\n________________________________\r\nDe: Operador <worker@example.test>\r\nEnviado: Saturday\r\nPara: Editor\r\nAsunto: Re: [WEB PALOMARES] Prueba\r\nTexto anterior.',
+    });
+    const normalized = await normalizeSource(raw, identity, config(), state);
+    expect(normalized).toMatchObject({
+      threadRequestId: null,
+      inReplyTo: null,
+      references: [],
+      newText: 'Quita el aviso de la portada.',
+    });
+    const next = receiveMessage(state, normalized, simulationPolicy, context);
+    expect(next.requests).toHaveLength(2);
+    expect(next.requests[0]?.messages).toHaveLength(1);
+    expect(next.requests[1]?.messages).toHaveLength(1);
+  });
+  it('binds unsigned replies only through a reference in the fully signed body', async () => {
+    const context = testContext();
+    const state = received(context);
+    const raw = await signedMail({
+      headers: headerList.replace(':in-reply-to:references', ''),
+      subject: 'Re: [WEB PALOMARES] Prueba',
+      extraHeaders: ['In-Reply-To: <forged@example.test>'],
+      body: `Mi respuesta.\r\n\r\nReferencia JARVIS: ${requestId(state)}`,
+    });
+    const normalized = await normalizeSource(raw, identity, config(), state);
+    expect(normalized.threadRequestId).toBe(requestId(state));
+    const next = receiveMessage(state, normalized, simulationPolicy, context);
+    expect(next.requests).toHaveLength(1);
+    expect(next.requests[0]?.messages).toHaveLength(2);
+    const changed = Buffer.from(
+      raw.toString().replace('Referencia JARVIS: fixture-1', 'Referencia JARVIS: fixture-9'),
+    );
+    await expect(normalizeSource(changed, identity, config(), state)).rejects.toThrow('DKIM');
+  });
+  it('binds a clean approval through its signed one-time review code even if references are unsigned', async () => {
+    const context = testContext();
+    const state = previewReady(context);
+    const raw = await signedMail({
+      headers: headerList.replace(':in-reply-to:references', ''),
+      extraHeaders: ['References: <untrusted@example.test>'],
+      body: `APROBAR ${latestCode(state)}`,
+    });
+    const normalized = await normalizeSource(raw, identity, config(), state);
+    expect(normalized.threadRequestId).toBe(requestId(state));
+    const next = receiveMessage(state, normalized, simulationPolicy, context);
+    expect(next.requests[0]?.review?.approvedBy).toBe(normalized.messageId);
+  });
   it('accepts a real signature without trusting Authentication-Results or ARC', async () => {
     const raw = await signedMail();
     const email = await PostalMime.parse(raw);

@@ -83,10 +83,18 @@ export function shareUrl(input: unknown, origin: string, now: number): string | 
   if (input === undefined || input === null) return null;
   for (const [secret, raw] of Object.entries(v.record(input))) {
     const entry = v.record(raw);
+    const rawExpiry = entry.expires ?? entry.expiresAt;
+    const expires =
+      typeof rawExpiry === 'string'
+        ? Date.parse(rawExpiry)
+        : typeof rawExpiry === 'number' && rawExpiry < 100000000000
+          ? rawExpiry * 1000
+          : rawExpiry;
     if (
       entry.scope !== 'shareable-link' ||
-      typeof entry.expires !== 'number' ||
-      entry.expires < now + 60 * 60 * 1000
+      typeof expires !== 'number' ||
+      !Number.isFinite(expires) ||
+      expires < now + 60 * 60 * 1000
     )
       continue;
     const token = v.matching(secret, /^[a-zA-Z0-9_-]{8,256}$/);

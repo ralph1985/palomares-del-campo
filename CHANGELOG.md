@@ -21,6 +21,10 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 - Fijado el editor de correo a `gpt-6-luna` con razonamiento `medium`, configurable desde `.env`, sin cambiar automáticamente de modelo si hay un error.
 
+- Corregida la recepción de respuestas Outlook con referencias de hilo sin firmar: asociación mediante datos del cuerpo firmado o código de aprobación, sin confiar en cabeceras manipulables. Añadida una operación acotada para ocultar el aviso de revisión solo en portada.
+
+- Comprobada la primera entrega real hasta Preview; añadidas caché privada del enlace y reconciliación supervisada que conserva los avisos cancelados sin reenviarlos.
+
 ### 2026-12-06
 
 #### Added

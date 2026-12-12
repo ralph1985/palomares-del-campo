@@ -28,7 +28,10 @@ export class GitDeliveryWorkspace extends GitEditorialWorkspace implements Deliv
     const formatted = { ...draft.sources };
     for (const file of draft.changedFiles)
       formatted[file] = await format(formatted[file], {
-        parser: 'typescript',
+        parser: file.endsWith('.astro') ? 'astro' : 'typescript',
+        plugins: file.endsWith('.astro')
+          ? [new URL(import.meta.resolve('prettier-plugin-astro'))]
+          : [],
         printWidth: 100,
         singleQuote: true,
         trailingComma: 'all',

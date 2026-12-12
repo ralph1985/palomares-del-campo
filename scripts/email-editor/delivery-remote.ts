@@ -16,6 +16,7 @@ import {
   shareUrl,
 } from './remote-evidence.ts';
 import { previewAccessible } from './preview-access.ts';
+import { readPreviewCache, savePreviewCache } from './preview-cache.ts';
 import type { EditorialPreparation, PublicationObservation } from './types.ts';
 import * as v from './validation.ts';
 
@@ -153,10 +154,27 @@ export class GitHubVercelDelivery implements DeliveryRemote {
     let url = deployment.url;
     const access = this.options.access ?? previewAccessible;
     if (!(await access(url))) {
-      url = shareUrl(raw.protectionBypass, deployment.url, Date.now()) ?? '';
+      url =
+        (await readPreviewCache(this.stateDirectory, id, deployment.url)) ??
+        shareUrl(raw.protectionBypass, deployment.url, Date.now()) ??
+        '';
       if (!url) {
         const shared = v.record(await this.vercel(`/aliases/${id}/protection-bypass`, 'PATCH'));
-        url = shareUrl(shared.protectionBypass, deployment.url, Date.now()) ?? '';
+        // Preserve the sensitive provider result before interpreting it or making further calls.
+        await fs.writeFile(
+          path.join(this.stateDirectory, `preview-provider-${id}-${randomUUID()}.json`),
+          JSON.stringify(shared),
+          { flag: 'wx', mode: 0o600 },
+        );
+        url = shareUrl(shared.protectionBypass ?? shared, deployment.url, Date.now()) ?? '';
+        if (url)
+          await savePreviewCache(
+            this.stateDirectory,
+            id,
+            deployment.url,
+            url,
+            Date.now() + 3600000,
+          );
         raw = v.record(await this.vercel(`/v13/deployments/${id}`));
         parseDeployment(raw, preparation, headSha, this.project);
       }

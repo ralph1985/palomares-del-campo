@@ -15,14 +15,14 @@ export type SourceVerifier = (
   options: Parameters<typeof dkimVerify>[1],
 ) => Promise<unknown>;
 
-export async function verifySourceDkim(
+export async function verifySourceDkimEvidence(
   source: Uint8Array,
   email: Email,
   config: MailTestConfiguration,
   verify: SourceVerifier = dkimVerify,
-): Promise<boolean> {
+): Promise<{ threadHeadersSigned: boolean } | null> {
   const domain = config.testSender.split('@')[1]?.toLowerCase();
-  if (!domain) return false;
+  if (!domain) return null;
   const values = (key: string) => email.headers.filter((header) => header.key === key);
   const signatures = values('dkim-signature');
   if (
@@ -31,7 +31,7 @@ export async function verifySourceDkim(
     values('to').length !== 1 ||
     !email.to?.some((recipient) => recipient.address === config.policy.ownAddress)
   )
-    return false;
+    return null;
   const required = ['from', 'date', 'subject', 'message-id'];
   const optional = [
     'mime-version',
@@ -44,7 +44,7 @@ export async function verifySourceDkim(
     required.some((key) => values(key).length !== 1) ||
     optional.some((key) => values(key).length > 1)
   )
-    return false;
+    return null;
   const signedFields = [...required, ...optional.filter((key) => values(key).length === 1)];
   const dns = new Resolver({ timeout: 3_000, tries: 1 });
   let queries = 0;
@@ -80,7 +80,7 @@ export async function verifySourceDkim(
       result.fromSyntax !== 'valid' ||
       v.list(result.headerFrom, v.address).join(',') !== config.testSender
     )
-      return false;
+      return null;
     const results = v.list(result.results, v.record);
     let temporaryFailure = false;
     for (const signature of results) {
@@ -100,12 +100,29 @@ export async function verifySourceDkim(
         .string(headers.keys)
         .split(':')
         .map((key) => key.trim().toLowerCase());
-      if (signedFields.every((key) => keys.includes(key))) return true;
+      if (
+        signedFields
+          .filter((key) => !['in-reply-to', 'references'].includes(key))
+          .every((key) => keys.includes(key))
+      )
+        return { threadHeadersSigned: signedFields.every((key) => keys.includes(key)) };
     }
     if (temporaryFailure) throw new MailAuthenticationTemporaryError();
-    return false;
+    return null;
   } finally {
     clearTimeout(timer);
     dns.cancel();
   }
+}
+
+/** Strict compatibility entrypoint: both content and thread headers must be signed. */
+export async function verifySourceDkim(
+  source: Uint8Array,
+  email: Email,
+  config: MailTestConfiguration,
+  verify: SourceVerifier = dkimVerify,
+): Promise<boolean> {
+  return (
+    (await verifySourceDkimEvidence(source, email, config, verify))?.threadHeadersSigned === true
+  );
 }

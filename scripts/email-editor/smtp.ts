@@ -3,6 +3,7 @@ import type { MailTestConfiguration } from './config.ts';
 import type { OutgoingMessage } from './types.ts';
 import * as v from './validation.ts';
 import { jarvisIdentity, renderJarvisMessage } from './messages.ts';
+import { requestReference } from './thread-binding.ts';
 
 export function smtpOptions(config: MailTestConfiguration) {
   return {
@@ -32,6 +33,7 @@ export function testMailPayload(config: MailTestConfiguration, message: Outgoing
     message.audience === 'admin' ? config.policy.adminAddress : config.testSender;
   if (
     !config.sendEnabled ||
+    message.status === 'cancelled' ||
     message.to !== expectedRecipient ||
     !message.messageId.endsWith(`@${domain}>`) ||
     /[\r\n]/.test(message.subject)
@@ -44,8 +46,11 @@ export function testMailPayload(config: MailTestConfiguration, message: Outgoing
     to: message.to,
     bcc: config.policy.ownAddress,
     envelope: { from: config.policy.ownAddress, to: recipients },
-    subject: `Re: ${message.subject}`,
-    text: renderJarvisMessage(message.text, config.mode),
+    subject: /^re:\s*/i.test(message.subject) ? message.subject : `Re: ${message.subject}`,
+    text: renderJarvisMessage(
+      `${message.text}\n\n${requestReference(v.identifier(message.requestId))}`,
+      config.mode,
+    ),
     messageId: message.messageId,
     inReplyTo: message.inReplyTo,
     references: message.references,

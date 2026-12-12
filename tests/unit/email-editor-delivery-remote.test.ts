@@ -13,6 +13,7 @@ import {
   shareUrl,
 } from '../../scripts/email-editor/remote-evidence.ts';
 import { previewAccessible } from '../../scripts/email-editor/preview-access.ts';
+import { readPreviewCache, savePreviewCache } from '../../scripts/email-editor/preview-cache.ts';
 import {
   localCommandEnvironment,
   runValidationCommand,
@@ -118,6 +119,21 @@ function fixtures() {
   return { pr, deployment, checks, state, command, access, remote };
 }
 describe('GitHub and Vercel delivery evidence', () => {
+  it('retains a private access URL scoped to one immutable deployment, rejecting other origins', async () => {
+    const origin = 'https://palomares-test.vercel.app/';
+    const url = origin + '?_vercel_share=fixture_secret';
+    expect(await readPreviewCache(temporary, 'dpl_test', origin)).toBeNull();
+    await savePreviewCache(temporary, 'dpl_test', origin, url, Date.now() + 3600000);
+    expect(await readPreviewCache(temporary, 'dpl_test', origin)).toBe(url);
+    expect((await fs.stat(path.join(temporary, 'preview-access-dpl_test.json'))).mode & 0o077).toBe(
+      0,
+    );
+    await expect(
+      readPreviewCache(temporary, 'dpl_test', 'https://other.vercel.app/'),
+    ).rejects.toThrow('Invalid');
+    await savePreviewCache(temporary, 'dpl_test', origin, url, 1);
+    expect(await readPreviewCache(temporary, 'dpl_test', origin)).toBeNull();
+  });
   it('creates a PR without mail content, then reconciles it after a lost response', async () => {
     const h = fixtures();
     expect(await h.remote.pullRequest(preparation, head)).toEqual({

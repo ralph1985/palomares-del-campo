@@ -32,6 +32,7 @@ async function main(): Promise<void> {
     'src/data/home.ts': await read('src/data/home.ts'),
     'src/data/services.ts': await read('src/data/services.ts'),
     'src/data/site-footer.ts': await read('src/data/site-footer.ts'),
+    'src/layouts/BaseLayout.astro': await read('src/layouts/BaseLayout.astro'),
   };
   const snapshot = editorialSnapshot(sources);
   const field = snapshot.fields.find((item) => item.id === 'home.0.title');
@@ -56,6 +57,7 @@ async function main(): Promise<void> {
     'src/data/home.ts': await read('src/data/home.ts'),
     'src/data/services.ts': await read('src/data/services.ts'),
     'src/data/site-footer.ts': await read('src/data/site-footer.ts'),
+    'src/layouts/BaseLayout.astro': await read('src/layouts/BaseLayout.astro'),
   };
   const draft = prepareEditorialDraft(snapshot, current, decision);
   const directory = await mkdtemp(path.join(os.tmpdir(), 'palomares-editorial-draft-'));

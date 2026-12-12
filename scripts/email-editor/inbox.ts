@@ -37,6 +37,12 @@ function fingerprint(message: IncomingMessage): string {
 }
 
 function findThread(state: EditorState, message: IncomingMessage): EditRequest | undefined {
+  if (message.threadRequestId !== undefined) {
+    if (message.threadRequestId === null) return undefined;
+    const request = state.requests.find((item) => item.id === message.threadRequestId);
+    if (!request) throw new Error('Verified body references an unknown request.');
+    return request;
+  }
   const owner = (id: string): EditRequest | undefined =>
     state.requests.find(
       (request) =>
@@ -132,7 +138,10 @@ export function receiveMessage(
         // A known thread belonging to someone else must not become a new request.
       } else if (
         request?.status === 'published' ||
-        (!request && message.subject.startsWith('[WEB PALOMARES]'))
+        (!request &&
+          (message.subject.startsWith('[WEB PALOMARES]') ||
+            (message.threadRequestId === null &&
+              message.subject.replace(/^(?:re:\s*)+/i, '').startsWith('[WEB PALOMARES]'))))
       ) {
         request = {
           id: context.id(),
