@@ -100,6 +100,22 @@ El dry-run sí realiza una búsqueda web de solo lectura, pero no hace `fetch`, 
 
 Se requiere Codex CLI autenticado localmente (`codex login`), Python 3, una sesión autenticada de `gh` y SMTP. La búsqueda usa solo la herramienta web de Codex: desactiva shell, navegador, control del ordenador, code-mode y herramientas de apps; además, el subproceso solo recibe variables de ejecución permitidas y no hereda credenciales SMTP/GitHub ni API keys del proceso principal. El SMTP acepta `NEWS_SMTP_HOST`, `NEWS_SMTP_PORT`, `NEWS_SMTP_SECURE`, `NEWS_SMTP_USER`, `NEWS_SMTP_PASSWORD`, `NEWS_NOTIFY_FROM` y `NEWS_NOTIFY_TO`; si no se configuran, reutiliza las variables `BANDOS_*` existentes. No se configura ni instala cron en esta fase; la programación se hará después de revisar el worker y promover su código a `main`.
 
+### Edición solicitada por correo (núcleo y pruebas de correo)
+
+El flujo acordado permite solicitar pequeñas ediciones con el prefijo `[WEB PALOMARES]`, revisar una Preview y aprobar la publicación por correo. El [diseño técnico y las etapas de implementación](docs/email-editing-workflow.md) definen remitentes autorizados, hilos, worktrees desde `main`, validaciones y recuperación de errores. El núcleo de estados, persistencia, duplicados y aprobaciones ya se puede probar con una conversación ficticia:
+
+```bash
+pnpm email-editor:simulate --state-dir /tmp/palomares-email-editor-demo
+```
+
+El directorio debe estar fuera del repositorio y tener un padre existente sin enlaces simbólicos. La simulación conserva estado privado y es idempotente al repetirla. No conecta el buzón, envía correos ni modifica GitHub o despliegues.
+
+Los adaptadores IMAP/SMTP disponen de un modo de prueba limitado a un remitente, con lectura del buzón sin modificar flags, conservación privada de originales y respuestas en el mismo hilo. `WEB_EDIT_AUTH_MODE=dkim` verifica las firmas criptográficamente sin confiar en cabeceras del receptor; los fallos temporales DNS no consumen la entrada. La [plantilla](scripts/email-editor/mail-test.env.example) mantiene envíos desactivados; añadir sus claves al `.env` privado sin reemplazarlo. `pnpm email-editor:mail-test --check-config` valida la configuración sin conectarse. La inicialización y consulta se describen en el [procedimiento de prueba](docs/email-editing-workflow.md#correo-en-modo-de-prueba). La recepción, DKIM y el envío SMTP del hilo tienen una comprobación real. `pnpm email-editor:edit-demo --codex` interpreta una petición ficticia y prepara un borrador privado sin modificar la web; sin `--codex` usa una sustitución determinista. La conexión del editor con el buzón, los worktrees, GitHub, Preview y publicación siguen pendientes. No hay un cron nuevo activado.
+
+El editor requiere un buzón independiente en `WEB_EDIT_IMAP_USER` y `WEB_EDIT_IMAP_PASSWORD`; no toma las credenciales de bandos. Para simplificar la configuración, SMTP y dirección de salida pueden heredar esa cuenta IMAP; responsable y remitente de prueba pueden usar el primer autorizado. `WEB_EDIT_ALLOWED_SENDERS` siempre debe rellenarse expresamente.
+
+El remitente se identifica como JARVIS y todas las respuestas llevan CCO al propio buzón de salida. Los textos describen el estado real y el siguiente paso; después de recibir una respuesta de prueba, se confirma el hilo sin repetir la pregunta inicial.
+
 ## Estructura
 
 ```text

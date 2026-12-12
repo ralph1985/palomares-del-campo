@@ -10,6 +10,7 @@ export default getViteConfig({
     coverage: {
       provider: 'v8',
       include: [
+        'scripts/email-editor/**/*.ts',
         'scripts/news-discovery-policy.ts',
         'scripts/news-discovery-workflow.ts',
         'scripts/news-discovery-notification.ts',
@@ -54,7 +55,14 @@ export default getViteConfig({
         'src/components/hero/SplitHero.astro',
         'convex/**/*.ts',
       ],
-      exclude: ['convex/_generated/**', 'convex/schema.ts', '**/*.d.ts'],
+      exclude: [
+        'convex/_generated/**',
+        'convex/schema.ts',
+        '**/*.d.ts',
+        'scripts/email-editor/simulate.ts',
+        'scripts/email-editor/mail-cli.ts',
+        'scripts/email-editor/editorial-demo.ts',
+      ],
       reporter: ['text', 'html', 'lcov'],
       thresholds: {
         statements: 90,

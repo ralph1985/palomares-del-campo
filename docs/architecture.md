@@ -639,6 +639,10 @@ pnpm build
 
 La publicación real, sus variables de entorno y su estado remoto requieren comprobación en la plataforma de hosting y no se pueden inferir de un build local correcto.
 
+### Núcleo local de edición por correo
+
+`scripts/email-editor/` contiene un motor de conversación separado de Astro y Convex: valida mensajes normalizados, mantiene estados e historial, deduplica entradas y registra respuestas pendientes y aprobaciones por versión. El almacén usa snapshots JSON privados fuera del repositorio, reemplazo atómico y exclusión entre escritores. `pnpm email-editor:simulate --state-dir /tmp/palomares-email-editor-demo` ejecuta únicamente fixtures. Los adaptadores ImapFlow/PostalMime/Nodemailer disponen de un modo de prueba restringido a un remitente, con TLS, lectura IMAP sin modificar flags, cursor persistente y originales privados por SHA-256. `dkim.ts` verifica firmas con mailauth y claves públicas DNS; exige alineación exacta, cuerpo completo y campos críticos firmados, con consultas acotadas y reintento sin consumir la entrada ante fallos temporales. No depende de Authentication-Results del receptor. La recepción, DKIM y el envío SMTP del hilo tienen una prueba real autorizada. `editorial.ts` registra literales editables mediante el AST de TypeScript y prepara sustituciones en memoria con detección de versiones desactualizadas; `editorial-planner.ts` pide una decisión estructurada a Codex en un entorno filtrado y sin herramientas. `pnpm email-editor:edit-demo --codex` comprueba una petición ficticia y conserva el borrador en una carpeta privada, sin modificar la web. La integración con el buzón, los worktrees, GitHub, despliegues y cron siguen pendientes. El contrato y los límites actuales se describen en [Edición de la web por correo](email-editing-workflow.md).
+
 ### Convex
 
 Para desarrollo remoto del juego, el README y `AGENTS.md` indican:

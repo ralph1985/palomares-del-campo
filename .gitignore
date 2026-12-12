@@ -8,4 +8,5 @@ coverage/
 
 .env
 .env.local
+..env*.sw?
 .vercel

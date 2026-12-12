@@ -4,6 +4,17 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 ## [Unreleased]
 
+### 2026-12-12
+
+#### Added
+
+- Añadido el núcleo local del flujo de pequeñas ediciones por correo: estados, aclaraciones en el hilo, persistencia privada, duplicados, historial y aprobaciones por versión. Incluye una simulación sin efectos remotos; conexión al buzón, edición real y activación pendientes.
+- Añadidos adaptadores IMAP/SMTP en modo de prueba: remitente único, lectura sin alterar el buzón, cursor inicial sin importar históricos, conservación de originales y respuestas en el mismo hilo. Incluye plantilla privada de configuración con envíos desactivados; verificación con el proveedor y prueba real pendientes.
+- Configurado el editor por correo con un buzón independiente de bandos; SMTP y dirección de salida heredan su cuenta IMAP para evitar duplicar datos. La selección de remitentes autorizados sigue siendo explícita.
+- Añadida verificación DKIM criptográfica local para recibir solicitudes sin depender de las cabeceras de autenticación del proveedor; valida contenido y campos críticos firmados y conserva el cursor ante errores temporales DNS.
+- Mejoradas las respuestas del editor con identidad y firma de JARVIS, instrucciones claras y CCO al propio buzón. La prueba de conversación confirma la respuesta recibida sin repetir la misma pregunta; los mensajes ya enviados se conservan.
+- Añadido un preparador de borradores editoriales con Codex: catálogo de campos permitidos, validación de sustituciones y detección de versiones desactualizadas. La demo conserva el borrador privado sin modificar la web; la conexión con correo, worktrees y Preview sigue pendiente.
+
 ### 2026-12-06
 
 #### Added
