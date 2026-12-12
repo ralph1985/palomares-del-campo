@@ -14,6 +14,8 @@ El modelo recibe solo textos de la conversación y valores del catálogo, sin ru
 
 La respuesta estructurada debe ser una pregunta (`clarify`), un bloqueo (`blocked`) o sustituciones (`ready`). El motor valida identidad de campo, valor anterior, tamaño, formato y el hash de todos los archivos del catálogo; rechaza resultados obsoletos. Modifica únicamente los literales registrados mediante el AST de TypeScript, sin importar ni ejecutar los módulos de datos. El resultado se prepara en memoria y la demo lo escribe en otra carpeta. La escritura sobre un worktree y la conexión con el estado del correo están disponibles en el modo manual descrito a continuación; los checks del proyecto y la entrega remota siguen pendientes.
 
+El planificador fija `gpt-6-luna` con razonamiento `medium`. Se configura mediante `WEB_EDIT_CODEX_MODEL` y `WEB_EDIT_CODEX_REASONING_EFFORT` en el `.env` privado; la demo también carga estos valores. Ambos se pasan explícitamente a Codex aunque se ignore su configuración de usuario. Los valores ausentes o vacíos usan esos predeterminados; un formato de modelo o esfuerzo inválido detiene la llamada. No hay cambio automático a otro modelo si la llamada falla.
+
 ## Preparación manual desde el buzón
 
 El modo `prepare` reutiliza el mismo buzón, cursor y remitente de prueba; no reinicializar ni borrar el estado existente. La consulta admite solicitudes y respuestas sin añadir las preguntas ficticias de `mail-test`. Sigue limitada al remitente de prueba configurado; no habilita automáticamente toda la lista de autorizados. Cada comando puede seleccionar este modo sin editar el `.env`:
@@ -259,7 +261,7 @@ Las operaciones Git que comparten repositorio deben respetar el lock común exis
 
 El wrapper usará rutas absolutas, PATH explícito, entorno privado y el repositorio de ejecución configurado. No depender del shell interactivo ni copiar todo el `.env` a los worktrees. El modo inicial será simulación sin efectos; los modos de prueba, preparación de PR y publicación estarán separados, con publicación desactivada por defecto. La simulación local con fixtures no accede al buzón ni a GitHub.
 
-Variables del diseño completo; `config.ts` ya consume las de correo, autorización y `WEB_EDIT_MODE`/`WEB_EDIT_STATE_DIR` para las pruebas. Las de Codex, repositorio y despliegues quedan reservadas para etapas posteriores:
+Variables del diseño completo; `config.ts` ya consume las de correo, autorización y `WEB_EDIT_MODE`/`WEB_EDIT_STATE_DIR` para las pruebas. Las de modelo y esfuerzo ya las consume el planificador; las restantes de Codex, repositorio y despliegues quedan reservadas para etapas posteriores:
 
 | Grupo        | Variables                                                                                                                           |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -267,6 +269,7 @@ Variables del diseño completo; `config.ts` ya consume las de correo, autorizaci
 | SMTP         | `WEB_EDIT_SMTP_HOST`, `WEB_EDIT_SMTP_PORT`, `WEB_EDIT_SMTP_SECURE`, `WEB_EDIT_SMTP_USER`, `WEB_EDIT_SMTP_PASSWORD`, `WEB_EDIT_FROM` |
 | Autorización | `WEB_EDIT_ALLOWED_SENDERS`, `WEB_EDIT_ADMIN_TO`, `WEB_EDIT_TRUSTED_AUTHSERV_ID`                                                     |
 | Prueba       | `WEB_EDIT_TEST_SENDER`, `WEB_EDIT_AUTH_HEADERS_VERIFIED`, `WEB_EDIT_SEND_ENABLED`                                                   |
+| Modelo       | `WEB_EDIT_CODEX_MODEL`, `WEB_EDIT_CODEX_REASONING_EFFORT`                                                                           |
 | Ejecución    | `WEB_EDIT_STATE_DIR`, `WEB_EDIT_REPO_DIR`, `WEB_EDIT_CODEX_BIN`, `WEB_EDIT_CODEX_TIMEOUT_MS`, `WEB_EDIT_MODE`                       |
 | Despliegues  | `WEB_EDIT_VERCEL_PROJECT_ID`, `WEB_EDIT_VERCEL_TEAM_ID`, `WEB_EDIT_SITE_URL`                                                        |
 

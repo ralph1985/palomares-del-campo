@@ -13,6 +13,7 @@ import {
   executeEditorialPlanner,
   planEditorialChange,
 } from '../../scripts/email-editor/editorial-planner.ts';
+import { readEditorialModelConfiguration } from '../../scripts/email-editor/editorial-model.ts';
 
 const sources: EditorialSources = {
   'src/data/home.ts': `export const homeEditorialEntries = [{title: 'Pasear', eyebrow: 'Paisaje', description: 'Un paseo.', linkLabel: 'Ver paisaje', href: '/paisaje/', accent: 'landscape'}, {title: 'Jugar', href: '/juego/'}];`,
@@ -164,6 +165,56 @@ describe('constrained editorial drafts', () => {
 });
 
 describe('editorial Codex boundary', () => {
+  it('defaults to Luna medium and validates explicit model settings', () => {
+    expect(readEditorialModelConfiguration({})).toEqual({ model: 'gpt-6-luna', effort: 'medium' });
+    expect(
+      readEditorialModelConfiguration({
+        WEB_EDIT_CODEX_MODEL: ' ',
+        WEB_EDIT_CODEX_REASONING_EFFORT: '',
+      }),
+    ).toEqual({ model: 'gpt-6-luna', effort: 'medium' });
+    expect(
+      readEditorialModelConfiguration({
+        WEB_EDIT_CODEX_MODEL: 'fixture-model',
+        WEB_EDIT_CODEX_REASONING_EFFORT: 'low',
+      }),
+    ).toEqual({ model: 'fixture-model', effort: 'low' });
+  });
+  it.each([
+    { WEB_EDIT_CODEX_MODEL: 'model --flags' },
+    { WEB_EDIT_CODEX_MODEL: '"injection"' },
+    { WEB_EDIT_CODEX_MODEL: 'a'.repeat(101) },
+    { WEB_EDIT_CODEX_REASONING_EFFORT: 'unknown' },
+    { WEB_EDIT_CODEX_REASONING_EFFORT: 'ultra' },
+  ])('refuses invalid model configuration before launching Codex', async (environment) => {
+    let called = false;
+    await expect(
+      planEditorialChange(editorialSnapshot(sources), ['Cambia el título.'], {
+        environment,
+        transport: async () => {
+          called = true;
+          return JSON.stringify(ready());
+        },
+      }),
+    ).rejects.toThrow();
+    expect(called).toBe(false);
+  });
+  it('passes validated overrides as arguments while excluding configuration and secrets from the child environment', async () => {
+    await planEditorialChange(editorialSnapshot(sources), ['Cambia el título.'], {
+      environment: {
+        WEB_EDIT_CODEX_MODEL: 'fixture-model',
+        WEB_EDIT_CODEX_REASONING_EFFORT: 'low',
+        PATH: '/bin',
+        WEB_EDIT_IMAP_PASSWORD: 'private',
+      },
+      transport: async (input) => {
+        expect(input.args[input.args.indexOf('--model') + 1]).toBe('fixture-model');
+        expect(input.args).toContain('model_reasoning_effort="low"');
+        expect(input.env).toEqual({ PATH: '/bin' });
+        return JSON.stringify(ready());
+      },
+    });
+  });
   it('provides catalog data, prevents secret environment inheritance and disables tools', () => {
     const snapshot = editorialSnapshot(sources);
     const prompt = editorialPrompt(snapshot, ['Cambia el título.']);
@@ -184,7 +235,9 @@ describe('editorial Codex boundary', () => {
     expect(args).toContain('web_search="disabled"');
     expect(args).toContain('view_image');
     expect(args).toContain('memories');
-    expect(args).not.toContain('--model');
+    expect(args).toContain('--model');
+    expect(args[args.indexOf('--model') + 1]).toBe('gpt-6-luna');
+    expect(args).toContain('model_reasoning_effort="medium"');
   });
   it.each(
     [[], [''], ['a'.repeat(12001)], Array.from({ length: 31 }, () => 'petición')].map(
@@ -202,6 +255,8 @@ describe('editorial Codex boundary', () => {
         transport: async (input) => {
           expect(input.cwd).toContain('palomares-editorial-planner-');
           expect(input.env).toEqual({ PATH: '/bin' });
+          expect(input.args).toContain('gpt-6-luna');
+          expect(input.args).toContain('model_reasoning_effort="medium"');
           expect(
             JSON.parse(await readFile(`${input.cwd}/output-schema.json`, 'utf8')),
           ).toHaveProperty('additionalProperties', false);

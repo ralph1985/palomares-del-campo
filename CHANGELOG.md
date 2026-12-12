@@ -19,6 +19,8 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 - Añadida la entrega manual de borradores por correo: validaciones del proyecto, commit y push reanudables, PR a `main` y verificación de CI/Preview por SHA. Las Previews protegidas pueden usar enlaces temporales privados; la aprobación solo se solicita tras comprobar acceso. Publicación y cron siguen pendientes.
 
+- Fijado el editor de correo a `gpt-6-luna` con razonamiento `medium`, configurable desde `.env`, sin cambiar automáticamente de modelo si hay un error.
+
 ### 2026-12-06
 
 #### Added

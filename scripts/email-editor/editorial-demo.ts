@@ -2,6 +2,7 @@ import { lstat, mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
 import {
   editorialFiles,
   editorialSnapshot,
@@ -13,6 +14,8 @@ import { planEditorialChange } from './editorial-planner.ts';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 async function main(): Promise<void> {
+  dotenv.config({ path: path.join(root, '.env.local'), quiet: true });
+  dotenv.config({ path: path.join(root, '.env'), quiet: true });
   const args = process.argv.slice(2);
   if (args.length > 1 || (args.length === 1 && args[0] !== '--codex')) {
     throw new Error('Use email-editor:edit-demo [--codex].');

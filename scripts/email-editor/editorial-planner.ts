@@ -7,6 +7,7 @@ import {
   type EditorialDecision,
   type EditorialSnapshot,
 } from './editorial.ts';
+import { readEditorialModelConfiguration } from './editorial-model.ts';
 
 export const editorialOutputSchema = {
   type: 'object',
@@ -58,13 +59,21 @@ export function editorialPrompt(
   ].join('\n\n');
 }
 
-export function editorialCodexArguments(workspace: string, schemaPath: string): string[] {
+export function editorialCodexArguments(
+  workspace: string,
+  schemaPath: string,
+  configuration = readEditorialModelConfiguration({}),
+): string[] {
   return [
     '-a',
     'never',
     '-C',
     workspace,
     'exec',
+    '--model',
+    configuration.model,
+    '-c',
+    `model_reasoning_effort="${configuration.effort}"`,
     '--ignore-user-config',
     '--ignore-rules',
     '--ephemeral',
@@ -185,6 +194,8 @@ export async function planEditorialChange(
     transport?: EditorialPlannerTransport;
   } = {},
 ): Promise<EditorialDecision> {
+  const environment = options.environment ?? process.env;
+  const configuration = readEditorialModelConfiguration(environment);
   const prompt = editorialPrompt(snapshot, conversation);
   const timeoutMs = options.timeoutMs ?? 120000;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 300000) {
@@ -196,9 +207,9 @@ export async function planEditorialChange(
   await writeFile(schemaPath, JSON.stringify(editorialOutputSchema), { mode: 0o600 });
   const output = await (options.transport ?? executeEditorialPlanner)({
     executable: options.executable ?? 'codex',
-    args: editorialCodexArguments(cwd, schemaPath),
+    args: editorialCodexArguments(cwd, schemaPath, configuration),
     cwd,
-    env: editorialCodexEnvironment(options.environment ?? process.env),
+    env: editorialCodexEnvironment(environment),
     prompt,
     timeoutMs,
   });
