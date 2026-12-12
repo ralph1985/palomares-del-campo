@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Diseño acordado el 2026-12-12. Están implementados el núcleo local, los adaptadores IMAP/SMTP en modo de prueba y el preparador de borradores editoriales con Codex. La recepción y DKIM se han comprobado con un correo real autorizado, y los dos mensajes de prueba del hilo se enviaron mediante SMTP. El preparador tiene una prueba real con Codex sobre una petición ficticia. La preparación manual de solicitudes del buzón en ramas y worktrees desde `origin/main` está implementada y probada contra repositorios locales. GitHub, Preview, publicación y cron siguen pendientes.
+Diseño acordado el 2026-12-12. Están implementados el núcleo local, los adaptadores IMAP/SMTP en modo de prueba y el preparador de borradores editoriales con Codex. La recepción y DKIM se han comprobado con un correo real autorizado, y los dos mensajes de prueba del hilo se enviaron mediante SMTP. El preparador tiene una prueba real con Codex sobre una petición ficticia. La preparación manual de solicitudes del buzón en ramas y worktrees desde `origin/main` está implementada y probada contra repositorios locales. La entrega manual con commit, push, PR y Preview está implementada y probada con transportes simulados y Git local; falta el primer recorrido remoto de una solicitud real. Publicación y cron siguen pendientes.
 
 ## Borrador editorial local
 
@@ -32,7 +32,27 @@ Un reinicio puede continuar la fase `planning` o `planned` con su SHA original. 
 
 Si llega otra instrucción mientras Codex o el filesystem trabajan, el resultado anterior pasa a `superseded` y no se ofrece como una revisión válida. Las preguntas y bloqueos se registran una sola vez por entrada. Un fallo conserva la solicitud y genera avisos pendientes para cliente y responsable, sin trazas ni credenciales.
 
-El éxito deja el intento en `prepared` y la solicitud en `checking`: hay cambios locales, pero todavía faltan instalación/validaciones del proyecto, commit del borrador, push, PR y Preview. No se envía un enlace de prueba ni se permite publicar en esta fase. Las pruebas de esta conexión utilizan IMAP simulado y repositorios Git temporales; no acreditan todavía el recorrido completo en el buzón real.
+El éxito deja el intento en `prepared` y la solicitud en `checking`: hay cambios locales listos para la entrega manual descrita a continuación. Las pruebas de esta conexión utilizan IMAP simulado y repositorios Git temporales; no acreditan todavía el recorrido completo en el buzón real.
+
+## Entrega manual a GitHub y Preview
+
+```bash
+WEB_EDIT_MODE=prepare pnpm email-editor:deliver --preparation IDENTIFICADOR_DEL_INTENTO
+```
+
+Este comando sí instala y valida el worktree, crea su commit, sube exclusivamente la rama `automation/web-edit-*` y abre o recupera una PR a `main`. Repetirlo consulta CI y Vercel una sola vez; mientras estén pendientes devuelve `waiting_preview`, sin mantener el lock de Git. No fusiona, no promueve a producción y no envía SMTP. La respuesta con enlace y orden `APROBAR` queda en la bandeja de salida para el siguiente poll.
+
+La instalación usa el lockfile y no ejecuta scripts de instalación. El entorno de validación solo hereda variables de ejecución: no recibe credenciales IMAP/SMTP/GitHub/Vercel ni copia `.env`. Ejecuta formato de los archivos afectados, `format:check`, `typecheck`, `lint`, `test:coverage`, `test:e2e`, `build` y `check:seo`. Los diagnósticos acotados se conservan en `<estado>/validation-logs/` con permisos privados. El contenido debe coincidir con las sustituciones registradas y su formato; cualquier archivo ajeno o modificación manual bloquea la entrega.
+
+El árbol Git validado se persiste antes del commit. La reanudación verifica su árbol, padre, rama y título para reconocer un commit propio ya creado. Antes del push consulta la rama remota y solo acepta ausencia o el mismo SHA; nunca fuerza su actualización. Antes de crear una PR busca todas las PRs de esa rama y comprueba el identificador de automatización, repositorio, base y head. Una PR cerrada, ambigua o alterada no se sustituye automáticamente. Los títulos y cuerpos son genéricos y no contienen copias del correo ni enlaces privados de acceso.
+
+GitHub usa la sesión local de `gh`; Vercel usa `vercel api` con la sesión local, sin extraer ni copiar tokens. El destino inicial corresponde al proyecto y equipo existentes de Palomares, verificados el 2026-12-12; la integración debe apuntar al repositorio `ralph1985/palomares-del-campo`, con producción en `main`. La entrega comprueba estas relaciones y que `main` no haya avanzado, que `Verify` de GitHub Actions pase y que el despliegue Preview corresponda exactamente a proyecto, rama y commit.
+
+Las Previews de este proyecto están protegidas. Si no son accesibles sin credenciales del operador, la entrega recupera o genera un enlace compartido de un día para ese despliegue mediante `/aliases/{deploymentId}/protection-bypass`. No modifica la protección global ni usa una clave de automatización de todo el proyecto. El enlace se comprueba como cliente anónimo, siguiendo solo redirecciones del mismo origen y sus cookies. Una página de login no cuenta como Preview accesible. Los enlaces compartidos se guardan únicamente en el estado privado y el correo; no se imprimen ni se incluyen en la PR. Su expiración puede exigir una renovación antes de aprobar: la futura publicación deberá volver a comprobar el acceso y la revisión.
+
+Cada efecto tiene un checkpoint durable en `deliveries`. Un fallo de validación o una discrepancia bloquea y genera avisos pendientes; un fallo temporal conserva la fase para reconciliar el efecto y reintentar, con un único aviso temporal. Una nueva instrucción invalida el resultado en curso antes de ofrecerlo. El estado antiguo sin `deliveries` sigue siendo legible.
+
+Verificado: sesiones locales, permisos del repositorio y proyecto remoto; contratos de metadatos de un despliegue existente; tests con API simulada, acceso HTTP simulado y commit/push en repositorios temporales. Pendiente: solicitud real completa con CI, enlace temporal y recepción del correo del cliente. El código de fusión/publicación y la instalación de cron siguen fuera de esta etapa.
 
 El usuario solicita pequeños cambios en lenguaje natural por correo. El sistema confirma la recepción, pregunta en el mismo hilo cuando necesita aclaraciones, prepara una Preview y publica solo cuando recibe una aprobación explícita para la versión revisada.
 
@@ -65,7 +85,7 @@ El worker será una herramienta local de mantenimiento, separada del build de As
 | `scripts/email-editor/github.ts`                            | Ramas, worktrees, PRs y fusión condicionada                                |
 | `scripts/email-editor/deployments.ts`                       | Relación entre SHA, Preview y producción                                   |
 
-La tabla describe la separación objetivo. `workflow.ts` y `store.ts` ya existen; `inbox.ts`, `outbox.ts`, `schema.ts`, `validation.ts`, `types.ts` y `core.ts` completan el núcleo. El correo usa [ImapFlow](https://imapflow.com/docs/api/imapflow-client/) 2.12.2, [PostalMime](https://github.com/postalsys/postal-mime) 4.2.1, [mailauth](https://github.com/postalsys/mailauth) 8.2.1 para DKIM y Nodemailer. El preparador local `editorial.ts` y el planificador `editorial-planner.ts` ya existen; `preparation.ts` y `worktree.ts` los conectan con el estado y los worktrees; los adaptadores de GitHub y despliegues siguen pendientes.
+La tabla describe la separación objetivo. `workflow.ts` y `store.ts` ya existen; `inbox.ts`, `outbox.ts`, `schema.ts`, `validation.ts`, `types.ts` y `core.ts` completan el núcleo. El correo usa [ImapFlow](https://imapflow.com/docs/api/imapflow-client/) 2.12.2, [PostalMime](https://github.com/postalsys/postal-mime) 4.2.1, [mailauth](https://github.com/postalsys/mailauth) 8.2.1 para DKIM y Nodemailer. El preparador local `editorial.ts` y el planificador `editorial-planner.ts` ya existen; `preparation.ts` y `worktree.ts` los conectan con el estado y los worktrees; los adaptadores de entrega y Preview existen; la publicación tras aprobación sigue pendiente.
 
 Reutilizar los patrones de `scripts/news-discovery-worktree.ts`, `scripts/news-discovery-prompt.ts` y `scripts/cron-worktree-lock.py`, sin cambiar el comportamiento de noticias ni bandos. El editor utiliza un buzón independiente: no toma credenciales de `BANDOS_*`. Activar la antigua opción `WEB_EDIT_REUSE_BANDOS_MAILBOX` se rechaza para impedir conexiones accidentales al buzón anterior.
 
@@ -256,7 +276,7 @@ Las direcciones se configurarán como listas exactas validadas. TLS será obliga
 
 1. **Núcleo con fixtures (implementado):** estados, almacenamiento, hilos, deduplicación, parser de aprobación y bandeja de salida. Sin acceso remoto ni nuevas dependencias de correo.
 2. **Correo en prueba controlada (adaptadores implementados):** IMAP/MIME, TLS, almacenamiento de originales y SMTP comprobados con fixtures y mocks; configuración, recepción DKIM y dos envíos del hilo comprobados en real. La conexión manual con el editor está probada con fixtures; falta una solicitud real completa del cliente. No publicar.
-3. **Edición y Preview (preparador local implementado):** catálogo de campos y borradores separados con una prueba real de Codex. Preparación desde el estado del correo y worktrees implementada y probada localmente. Pendientes adjuntos, validaciones del proyecto, PR y despliegue verificable. Probar iteraciones sin fusión.
+3. **Edición y Preview (preparador local implementado):** catálogo de campos y borradores separados con una prueba real de Codex. Preparación desde el estado del correo y worktrees implementada y probada localmente. Validaciones, commit, push, PR y comprobación de Preview implementados con fixtures; pendientes adjuntos y primer recorrido remoto completo. Probar iteraciones sin fusión.
 4. **Publicación controlada:** probar aprobación obsoleta, cambio concurrente de base/head, caída tras fusión y fallo de producción. Habilitar fusiones solo con las garantías anteriores verificadas.
 5. **Activación:** instrucciones de operación, configuración privada y respaldo, instalación explícita de cron cada cinco minutos y primera petición real supervisada.
 

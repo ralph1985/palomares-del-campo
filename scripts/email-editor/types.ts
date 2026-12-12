@@ -92,6 +92,24 @@ export interface EditorState {
   outbox: OutgoingMessage[];
   mailbox: MailboxCursor | null;
   preparations: EditorialPreparation[];
+  deliveries: EditorialDelivery[];
+}
+
+export interface EditorialDelivery {
+  preparationId: string;
+  phase:
+    | 'validating'
+    | 'committing'
+    | 'pushing'
+    | 'opening_pr'
+    | 'waiting_preview'
+    | 'offered'
+    | 'failed'
+    | 'superseded';
+  treeSha: string | null;
+  headSha: string | null;
+  pullRequest: { number: number; url: string } | null;
+  problemNotified: boolean;
 }
 
 export interface EditorialPreparation {
@@ -145,4 +163,5 @@ export const emptyState = (): EditorState => ({
   outbox: [],
   mailbox: null,
   preparations: [],
+  deliveries: [],
 });

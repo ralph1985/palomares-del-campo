@@ -10,7 +10,13 @@ import { update } from '../../scripts/email-editor/core.ts';
 import { mailConfig, rawHeaders, rawMail } from '../fixtures/email-editor-mail.ts';
 import { received, testContext } from '../fixtures/email-editor.ts';
 import type { OutgoingMessage } from '../../scripts/email-editor/types.ts';
-import { queueRequest, startEditing } from '../../scripts/email-editor/workflow.ts';
+import {
+  queueRequest,
+  startEditing,
+  markChecking,
+  offerPreview,
+} from '../../scripts/email-editor/workflow.ts';
+import { simulationPreview } from '../../scripts/email-editor/simulation.ts';
 
 let temporary: string;
 beforeEach(async () => {
@@ -47,6 +53,35 @@ async function harness(sendEnabled = false) {
 }
 
 describe('controlled IMAP/SMTP test cycle', () => {
+  it('continues polling while a preparation Preview awaits approval without publishing', async () => {
+    const h = await harness();
+    h.config.mode = 'prepare';
+    await h.run('initialize');
+    h.add(11);
+    await h.run();
+    const request = (await h.store.read()).requests[0];
+    if (!request) throw new Error('Missing fixture.');
+    await h.store.transact((state) =>
+      offerPreview(
+        markChecking(
+          startEditing(queueRequest(state, request.id, h.context), request.id, h.context),
+          request.id,
+          '<mail-11@example.test>',
+          h.context,
+        ),
+        request.id,
+        '<mail-11@example.test>',
+        simulationPreview,
+        'Borrador.',
+        h.context,
+      ),
+    );
+    expect((await h.run()).admitted).toBe(0);
+    expect((await h.store.read()).requests[0]?.status).toBe('awaiting_approval');
+    expect((await h.store.read()).requests[0]?.publication).toBeNull();
+    h.config.mode = 'mail-test';
+    await expect(h.run()).rejects.toThrow('exclusivo');
+  });
   it('receives real preparation inputs without demo questions and keeps polling during editing', async () => {
     const h = await harness();
     h.config.mode = 'prepare';

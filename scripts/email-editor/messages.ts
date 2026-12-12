@@ -28,7 +28,10 @@ export const blockedMessage =
   'He dejado tu solicitud pendiente de revisión por el responsable.\n\nTe avisaré en este mismo hilo cuando pueda continuar.';
 
 export function previewMessage(summary: string, url: string, code: string): string {
-  return `Tu cambio está listo para revisar.\n\n${summary}\n\nAbre este enlace de prueba:\n${url}\n\nSi está bien, responde únicamente con esta línea, sin copiar el correo anterior ni añadir firma:\n\nAPROBAR ${code}\n\nSi quieres ajustar algo, cuéntamelo en este mismo hilo. Prepararé otra versión para revisar.`;
+  const accessNote = new URL(url).searchParams.has('_vercel_share')
+    ? '\n\nEste enlace es privado y temporal. Si ha caducado, responde en este hilo para pedir otro.'
+    : '';
+  return `Tu cambio está listo para revisar.\n\n${summary}\n\nAbre este enlace de prueba:\n${url}${accessNote}\n\nSi está bien, responde únicamente con esta línea, sin copiar el correo anterior ni añadir firma:\n\nAPROBAR ${code}\n\nSi quieres ajustar algo, cuéntamelo en este mismo hilo. Prepararé otra versión para revisar.`;
 }
 
 export function publishedMessage(url: string): string {

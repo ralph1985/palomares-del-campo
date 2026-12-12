@@ -29,6 +29,23 @@ const run = (args: string[], mode = 'mail-test') =>
   });
 
 describe('manual editorial preparation CLI', () => {
+  it('refuses remote delivery without a prepared attempt before loading network adapters', async () => {
+    await expect(
+      execute(
+        process.execPath,
+        ['--import', 'tsx', 'scripts/email-editor/deliver-cli.ts', '--preparation', 'unknown'],
+        {
+          env: {
+            ...process.env,
+            ...testMailEnvironment,
+            WEB_EDIT_MODE: 'prepare',
+            WEB_EDIT_STATE_DIR: path.join(temporary, 'state'),
+          },
+        },
+      ),
+    ).rejects.toMatchObject({ code: 1 });
+    expect(await fs.readdir(path.join(temporary, 'state'))).toEqual([]);
+  });
   it('lists only request identifiers and statuses without model, mail or Git operations', async () => {
     const store = await EditorStore.open(path.join(temporary, 'state'));
     await store.transact(() => received(testContext()));

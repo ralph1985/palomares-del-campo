@@ -17,6 +17,8 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 - Conectada la preparación manual de solicitudes de correo con Codex y worktrees propios desde `origin/main`: planes durables, aclaraciones en el hilo, reanudación, exclusión entre workers y rechazo de resultados obsoletos o cambios manuales. GitHub, Preview y publicación siguen pendientes.
 
+- Añadida la entrega manual de borradores por correo: validaciones del proyecto, commit y push reanudables, PR a `main` y verificación de CI/Preview por SHA. Las Previews protegidas pueden usar enlaces temporales privados; la aprobación solo se solicita tras comprobar acceso. Publicación y cron siguen pendientes.
+
 ### 2026-12-06
 
 #### Added

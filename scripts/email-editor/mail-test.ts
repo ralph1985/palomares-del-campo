@@ -32,11 +32,19 @@ export function assertMailboxState(state: EditorState, config: MailTestConfigura
       (request) =>
         !(
           config.mode === 'prepare'
-            ? ['received', 'clarifying', 'queued', 'editing', 'checking', 'blocked']
+            ? [
+                'received',
+                'clarifying',
+                'queued',
+                'editing',
+                'checking',
+                'awaiting_approval',
+                'blocked',
+              ]
             : ['received', 'clarifying', 'blocked']
         ).includes(request.status) ||
-        request.review !== null ||
-        request.reviewHistory.length ||
+        (config.mode === 'mail-test' &&
+          (request.review !== null || request.reviewHistory.length > 0)) ||
         request.publication !== null ||
         request.participant !== config.testSender ||
         request.messages.some(

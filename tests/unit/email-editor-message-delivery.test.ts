@@ -50,4 +50,13 @@ describe('JARVIS message delivery', () => {
     expect(payload.text).not.toContain('Prueba de correo');
     expect(payload.bcc).toBe('worker@example.test');
   });
+  it('explains that a shared Preview link is private and can expire', () => {
+    expect(
+      previewMessage(
+        'Borrador.',
+        'https://palomares-test.vercel.app/?_vercel_share=fixture',
+        'a'.repeat(32),
+      ),
+    ).toContain('privado y temporal');
+  });
 });

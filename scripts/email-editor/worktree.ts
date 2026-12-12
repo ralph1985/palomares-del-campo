@@ -42,9 +42,9 @@ async function createPrivateDirectory(directory: string): Promise<void> {
 /** Git operations use the existing shared cron lock. No checkout/reset/cleanup of existing worktrees. */
 export class GitEditorialWorkspace implements EditorialWorkspace {
   constructor(
-    private readonly repository: string,
-    private readonly stateDirectory: string,
-    private readonly environment: NodeJS.ProcessEnv = process.env,
+    protected readonly repository: string,
+    protected readonly stateDirectory: string,
+    protected readonly environment: NodeJS.ProcessEnv = process.env,
   ) {}
 
   pathFor(preparation: EditorialPreparation): string {
@@ -52,7 +52,11 @@ export class GitEditorialWorkspace implements EditorialWorkspace {
     return path.join(this.stateDirectory, 'worktrees', parsed.id, 'tree');
   }
 
-  private async git(args: string[], directory = this.repository, locked = false): Promise<string> {
+  protected async git(
+    args: string[],
+    directory = this.repository,
+    locked = false,
+  ): Promise<string> {
     const env: NodeJS.ProcessEnv = { GIT_TERMINAL_PROMPT: '0' };
     for (const key of ['PATH', 'HOME', 'LANG', 'LC_ALL', 'SSL_CERT_FILE', 'SSL_CERT_DIR']) {
       const value = this.environment[key];
@@ -87,7 +91,7 @@ export class GitEditorialWorkspace implements EditorialWorkspace {
     }
   }
 
-  private async assertRepository(): Promise<void> {
+  protected async assertRepository(): Promise<void> {
     if (
       !path.isAbsolute(this.repository) ||
       (await fs.realpath(this.repository)) !== this.repository ||
@@ -219,7 +223,7 @@ export class GitEditorialWorkspace implements EditorialWorkspace {
     await this.git(['diff', '--check'], tree);
   }
 
-  private async readSource(tree: string, file: string): Promise<string> {
+  protected async readSource(tree: string, file: string): Promise<string> {
     const location = path.join(tree, file);
     if ((await fs.realpath(path.dirname(location))) !== path.dirname(location))
       throw new Error('Symlinked source directory.');

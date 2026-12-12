@@ -2,6 +2,7 @@ import type { EditorPolicy, EditorState, EditRequest, IncomingMessage, Review } 
 import { deliveryStatuses, requestStatuses } from './types.ts';
 import * as v from './validation.ts';
 import { assertPreparationRelationships, parsePreparation } from './preparation-schema.ts';
+import { assertDeliveryRelationships, parseDelivery } from './delivery-schema.ts';
 
 export function parsePolicy(value: unknown): EditorPolicy {
   const item = v.record(value);
@@ -99,6 +100,7 @@ export function parseState(value: unknown): EditorState {
   const state: EditorState = {
     schemaVersion: 1,
     revision: v.integer(item.revision),
+    deliveries: item.deliveries === undefined ? [] : v.list(item.deliveries, parseDelivery),
     preparations:
       item.preparations === undefined ? [] : v.list(item.preparations, parsePreparation),
     mailbox:
@@ -141,6 +143,7 @@ export function parseState(value: unknown): EditorState {
   };
   assertRelationships(state);
   assertPreparationRelationships(state);
+  assertDeliveryRelationships(state);
   return state;
 }
 

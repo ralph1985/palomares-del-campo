@@ -5,6 +5,8 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GitEditorialWorkspace } from '../../scripts/email-editor/worktree.ts';
+import { GitDeliveryWorkspace } from '../../scripts/email-editor/delivery-worktree.ts';
+import { format } from 'prettier';
 import { editorialSnapshot, prepareEditorialDraft } from '../../scripts/email-editor/editorial.ts';
 import { prepareEmailRequest } from '../../scripts/email-editor/preparation.ts';
 import { EditorStore } from '../../scripts/email-editor/store.ts';
@@ -68,6 +70,90 @@ async function harness() {
 }
 
 describe('isolated editorial Git worktrees', () => {
+  async function deliveryHarness(failing = false) {
+    const h = await harness();
+    await h.workspace.apply(h.preparation, h.draft.sources);
+    const tree = h.workspace.pathFor(h.preparation);
+    const bin = path.join(temporary, 'bin');
+    await fs.mkdir(bin, { mode: 0o700 });
+    await fs.writeFile(
+      path.join(bin, 'pnpm'),
+      `#!${process.execPath}\nif(process.env.WEB_EDIT_IMAP_PASSWORD||process.env.GH_TOKEN)process.exit(2);console.log(process.argv.slice(2).join(' '));process.exit(${failing ? 1 : 0});\n`,
+      { mode: 0o700 },
+    );
+    for (const file of h.draft.changedFiles)
+      await fs.writeFile(
+        path.join(tree, file),
+        await format(h.draft.sources[file], {
+          parser: 'typescript',
+          printWidth: 100,
+          singleQuote: true,
+          trailingComma: 'all',
+          semi: true,
+          tabWidth: 2,
+        }),
+      );
+    const origin = await h.git(['remote', 'get-url', 'origin']);
+    const delivery = new GitDeliveryWorkspace(
+      h.repository,
+      h.state,
+      {
+        ...h.env,
+        PATH: `${bin}:${process.env.PATH ?? ''}`,
+        GH_TOKEN: 'fixture-secret',
+        WEB_EDIT_IMAP_PASSWORD: 'fixture-secret',
+      },
+      origin,
+    );
+    return { ...h, tree, delivery };
+  }
+  it('validates, stages, commits and pushes only the expected tree; reconciles both mutations', async () => {
+    const h = await deliveryHarness();
+    const treeSha = await h.delivery.validate(h.preparation);
+    expect(await h.git(['write-tree'], h.tree)).toBe(treeSha);
+    const commit = await h.delivery.commit(h.preparation, treeSha);
+    expect(await h.delivery.commit(h.preparation, treeSha)).toBe(commit);
+    expect(await h.git(['show', '-s', '--format=%P', commit], h.tree)).toBe(h.sha);
+    await h.delivery.push(h.preparation, commit);
+    await h.delivery.push(h.preparation, commit);
+    expect(await h.git(['ls-remote', '--heads', 'origin', h.preparation.branch])).toContain(commit);
+    const logs = await fs.readdir(path.join(h.state, 'validation-logs'));
+    const commands = await Promise.all(
+      logs.map((file) => fs.readFile(path.join(h.state, 'validation-logs', file), 'utf8')),
+    );
+    expect(commands.join('\n')).toContain('install --frozen-lockfile --ignore-scripts');
+    for (const command of [
+      'format:check',
+      'typecheck',
+      'lint',
+      'test:coverage',
+      'test:e2e',
+      'build',
+      'check:seo',
+    ])
+      expect(commands.join('\n')).toContain(command);
+    expect(await h.git(['branch', '--show-current'])).toBe('develop');
+  });
+  it('blocks a failed validation without committing or pushing', async () => {
+    const h = await deliveryHarness(true);
+    await expect(h.delivery.validate(h.preparation)).rejects.toThrow('validation failed');
+    expect(await h.git(['rev-parse', 'HEAD'], h.tree)).toBe(h.sha);
+    expect(await h.git(['ls-remote', '--heads', 'origin', h.preparation.branch])).toBe('');
+  });
+  it('rejects new manual edits, wrong origins and credential files before delivery', async () => {
+    const h = await deliveryHarness();
+    const treeSha = await h.delivery.validate(h.preparation);
+    await fs.writeFile(path.join(h.tree, 'src/data/home.ts'), '// manual edit\n');
+    await expect(h.delivery.commit(h.preparation, treeSha)).rejects.toThrow('index changed');
+    await expect(
+      new GitDeliveryWorkspace(h.repository, h.state, h.env).validate(h.preparation),
+    ).rejects.toThrow('validation failed');
+    await fs.writeFile(path.join(h.tree, '.env'), 'FIXTURE_ONLY=true\n');
+    await expect(h.delivery.push(h.preparation, h.sha)).rejects.toThrow('Environment files');
+    expect(await fs.readFile(path.join(h.tree, 'src/data/home.ts'), 'utf8')).toBe(
+      '// manual edit\n',
+    );
+  });
   it('prepares from fetched main in a real branch/worktree, preserving a dirty develop checkout', async () => {
     const h = await harness();
     const base = await h.workspace.main();
