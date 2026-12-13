@@ -121,6 +121,7 @@ export async function publishEmailRequest(
               const consumed = getRequest(draft, id).review;
               if (!consumed) throw new Error('Missing approval.');
               draft.publications.push({
+                worktreeCleanup: 'pending',
                 requestId: id,
                 preparationId: preparation.id,
                 review: consumed,
