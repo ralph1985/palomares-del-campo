@@ -106,11 +106,18 @@ async function fixtures() {
     projectId: project,
     deployment: { id: production.id },
   };
-  const internal = {
+  const internal: {
+    number: number;
+    html_url: string;
+    state: string;
+    merged_at: string | null;
+    head: typeof pr.head;
+    base: typeof pr.base;
+  } = {
     number: 43,
     html_url: `https://github.com/${githubRepository}/pull/43`,
     state: 'open',
-    merged: false,
+    merged_at: null,
     head: { sha: mergeSha, ref: 'main', repo },
     base: { sha: 'e'.repeat(40), ref: 'develop', repo },
   };
@@ -152,6 +159,7 @@ async function fixtures() {
   const remote = new GitHubVercelPublication(temporary, {}, { command, access });
   return {
     target,
+    internal,
     state,
     pr,
     protection,
@@ -169,6 +177,15 @@ async function fixtures() {
   };
 }
 describe('guarded GitHub merge and Vercel production evidence', () => {
+  it('recognizes a previously merged internal PR using the REST list merged_at field', async () => {
+    const h = await fixtures();
+    await h.remote.merge(h.target);
+    h.state.internal = true;
+    h.internal.state = 'closed';
+    h.internal.merged_at = '2026-12-13T08:00:00Z';
+    expect(await h.remote.backport(mergeSha)).toBe(h.internal.html_url);
+    expect(h.command.mock.calls.some(([, args]) => args[0] === 'pr')).toBe(false);
+  });
   it('checks the exact reviewed Preview, guards main and merges using its expected head without administrative bypass', async () => {
     const h = await fixtures();
     expect(await h.remote.preflight(h.target)).toMatchObject({

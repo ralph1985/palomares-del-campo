@@ -173,7 +173,12 @@ export class GitHubVercelPublication implements PublicationRemote {
       const prs = v
         .list(await c.github(endpoint), v.record)
         .filter(
-          (pr) => v.record(pr.head).sha === mergeSha && (pr.state === 'open' || pr.merged === true),
+          (pr) =>
+            v.record(pr.head).sha === mergeSha &&
+            (pr.state === 'open' ||
+              (pr.state === 'closed' &&
+                typeof pr.merged_at === 'string' &&
+                Number.isFinite(Date.parse(pr.merged_at)))),
         );
       if (prs.length > 1) throw new PublicationRejectedError('Ambiguous internal PR.');
       const pr = prs[0];
