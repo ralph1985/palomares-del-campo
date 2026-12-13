@@ -1,5 +1,13 @@
 import { isDeepStrictEqual } from 'node:util';
-import { enqueue, getRequest, systemContext, update } from './core.ts';
+import {
+  enqueue,
+  getRequest,
+  invalidateReview,
+  systemContext,
+  transition,
+  update,
+} from './core.ts';
+import { outdatedReviewMessage } from './messages.ts';
 import { parsePolicy } from './schema.ts';
 import { authorizePublication, blockRequest, markPublished } from './workflow.ts';
 import type { EditorStore } from './store.ts';
@@ -13,6 +21,7 @@ import type {
 } from './types.ts';
 
 export class PublicationRejectedError extends Error {}
+export class PublicationReviewOutdatedError extends PublicationRejectedError {}
 export interface PublicationTarget {
   preparation: EditorialPreparation;
   review: Review;
@@ -38,7 +47,12 @@ export async function publishEmailRequest(
   drainInbox: () => Promise<void>,
   context: WorkflowContext = systemContext,
 ): Promise<
-  EditorialPublication['phase'] | 'waiting_approval' | 'waiting_checks' | 'deferred' | 'published'
+  | EditorialPublication['phase']
+  | 'waiting_approval'
+  | 'waiting_checks'
+  | 'review_outdated'
+  | 'deferred'
+  | 'published'
 > {
   const policy = parsePolicy(rawPolicy);
   return store.editingSession(async () => {
@@ -180,6 +194,18 @@ export async function publishEmailRequest(
       state = await store.read();
       const current = getRequest(state, id);
       if (!attempt && !isDeepStrictEqual(current.review, review)) return 'deferred';
+      if (!attempt && error instanceof PublicationReviewOutdatedError) {
+        await store.transact((s) =>
+          update(s, (draft) => {
+            const request = getRequest(draft, id);
+            if (!isDeepStrictEqual(request.review, review)) return;
+            invalidateReview(request);
+            transition(request, 'queued', 'review-outdated', context);
+            enqueue(draft, request, outdatedReviewMessage, context);
+          }),
+        );
+        return 'review_outdated';
+      }
       if (error instanceof PublicationRejectedError && current.status !== 'published') {
         await store.transact((s) => {
           const blocked = blockRequest(s, id, 'editorial-publication-stopped', policy, context);

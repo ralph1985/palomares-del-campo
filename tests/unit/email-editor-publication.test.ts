@@ -3,7 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { publicationHarness, mergeSha } from '../fixtures/email-editor-publication.ts';
-import { PublicationRejectedError } from '../../scripts/email-editor/publication.ts';
+import {
+  PublicationRejectedError,
+  PublicationReviewOutdatedError,
+} from '../../scripts/email-editor/publication.ts';
 import { receiveMessage } from '../../scripts/email-editor/inbox.ts';
 import { update } from '../../scripts/email-editor/core.ts';
 import { parseState } from '../../scripts/email-editor/schema.ts';
@@ -18,6 +21,27 @@ afterEach(async () => {
   await fs.rm(temporary, { recursive: true, force: true });
 });
 describe('durable controlled publication', () => {
+  it('queues a fresh preparation when main or the PR head moves before any merge intent', async () => {
+    const h = await publicationHarness(temporary);
+    h.remote.preflight.mockRejectedValueOnce(new PublicationReviewOutdatedError('base moved'));
+    expect(await h.run()).toBe('review_outdated');
+    const state = await h.store.read();
+    expect(state.requests[0]?.status).toBe('queued');
+    expect(state.requests[0]?.review).toBeNull();
+    expect(state.requests[0]?.reviewHistory[0]?.consumed).toBe(false);
+    expect(state.publications).toEqual([]);
+    expect(h.remote.merge).not.toHaveBeenCalled();
+  });
+  it('does not requeue an uncertain merge when main changes after the durable intent', async () => {
+    const h = await publicationHarness(temporary);
+    h.remote.merge.mockRejectedValueOnce(new Error('timeout'));
+    await h.run();
+    h.remote.reconcile.mockRejectedValueOnce(new PublicationReviewOutdatedError('base moved'));
+    expect(await h.run()).toBe('blocked');
+    expect((await h.store.read()).publications[0]?.phase).toBe('blocked');
+    expect((await h.store.read()).requests[0]?.reviewHistory[0]?.consumed).toBe(true);
+    expect(h.remote.merge).toHaveBeenCalledTimes(1);
+  });
   it.each(['publishing', 'published'])(
     'does not turn a repeated approval while %s into a new request',
     async (status) => {

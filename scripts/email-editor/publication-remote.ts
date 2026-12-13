@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { PublicationClient, type PublicationRemoteOptions } from './publication-client.ts';
 import {
   PublicationRejectedError,
+  PublicationReviewOutdatedError,
   type PublicationRemote,
   type PublicationTarget,
 } from './publication.ts';
@@ -30,8 +31,16 @@ export class GitHubVercelPublication implements PublicationRemote {
   }
   private async open(target: PublicationTarget): Promise<void> {
     const c = this.client;
-    await c.assertMain(target.review.baseSha);
-    const pr = assertPublicationPr(await c.github(`pulls/${target.review.pullRequest}`), target);
+    const main = v.record(await c.github('branches/main'));
+    if (v.record(main.commit).sha !== target.review.baseSha)
+      throw new PublicationReviewOutdatedError('Main advanced since review.');
+    const raw = v.record(await c.github(`pulls/${target.review.pullRequest}`));
+    if (
+      v.record(raw.head).sha !== target.review.headSha ||
+      v.record(raw.base).sha !== target.review.baseSha
+    )
+      throw new PublicationReviewOutdatedError('Reviewed PR base or head moved.');
+    const pr = assertPublicationPr(raw, target);
     if (
       pr.state !== 'open' ||
       pr.merged !== false ||
