@@ -74,7 +74,7 @@ export function isolatedPlainText(text: string | undefined): string | null {
 function messageReferences(value: string | undefined): string[] {
   if (!value) return [];
   const ids = value.match(/<[^<>\s@]+@[^<>\s@]+>/g) ?? [];
-  if (value.replace(/<[^<>\s@]+@[^<>\s@]+>/g, '').trim() || ids.length > 100) {
+  if (!/^(?:\s|<[^<>\s@]+@[^<>\s@]+>)*$/.test(value) || ids.length > 100) {
     throw new Error('Unsupported message references.');
   }
   return ids;

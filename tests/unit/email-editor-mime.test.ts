@@ -12,6 +12,26 @@ import { received, testContext } from '../fixtures/email-editor.ts';
 const identity = { uid: 1, uidValidity: 1, sourceHash: 'a'.repeat(64) };
 
 describe('MIME and provider authentication boundary', () => {
+  it('accepts complete reference lists without rewriting their contents', async () => {
+    const references = Array.from({ length: 100 }, (_, i) => `<ref-${i}@example.test>`);
+    const source = rawMail({ references: references.join(' \t') });
+    expect(
+      (await normalizeSource(source, identity, mailConfig(), emptyState())).references,
+    ).toEqual(references);
+  });
+  it.each([
+    '<valid@example.test> trailing',
+    '<script<valid@example.test>>',
+    '<valid@example.test><script>',
+    '<nested<valid@example.test>@example.test>',
+    '<invalid@@example.test>',
+  ])(
+    'rejects malformed reference input without attempting to sanitize it: %s',
+    async (references) => {
+      const source = rawMail({ references });
+      await expect(normalizeSource(source, identity, mailConfig(), emptyState())).rejects.toThrow();
+    },
+  );
   it('decodes an admitted message and binds it to its original source digest', async () => {
     const source = rawMail({
       subject: '=?UTF-8?B?W1dFQiBQQUxPTUFSRVNdIENhbWJpbyBkZSB0ZWzDqWZvbm8=?=',
