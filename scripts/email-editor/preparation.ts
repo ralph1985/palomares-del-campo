@@ -45,6 +45,7 @@ function conversation(state: EditorState, request: EditRequest): string[] {
       .filter(
         (outgoing) =>
           outgoing.requestId === request.id &&
+          outgoing.status !== 'cancelled' &&
           outgoing.audience === 'participant' &&
           outgoing.inReplyTo === message.messageId,
       )

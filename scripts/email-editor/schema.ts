@@ -4,6 +4,7 @@ import * as v from './validation.ts';
 import { assertPreparationRelationships, parsePreparation } from './preparation-schema.ts';
 import { assertDeliveryRelationships, parseDelivery } from './delivery-schema.ts';
 import { assertPublicationRelationships, parsePublication } from './publication-schema.ts';
+import { assertWorkerJobs, parseWorkerJob } from './worker-schema.ts';
 
 export function parsePolicy(value: unknown): EditorPolicy {
   const item = v.record(value);
@@ -106,6 +107,7 @@ export function parseState(value: unknown): EditorState {
   const state: EditorState = {
     schemaVersion: 1,
     revision: v.integer(item.revision),
+    workerJobs: item.workerJobs === undefined ? [] : v.list(item.workerJobs, parseWorkerJob),
     publications:
       item.publications === undefined ? [] : v.list(item.publications, parsePublication),
     deliveries: item.deliveries === undefined ? [] : v.list(item.deliveries, parseDelivery),
@@ -153,6 +155,7 @@ export function parseState(value: unknown): EditorState {
   assertPreparationRelationships(state);
   assertDeliveryRelationships(state);
   assertPublicationRelationships(state);
+  assertWorkerJobs(state);
   return state;
 }
 

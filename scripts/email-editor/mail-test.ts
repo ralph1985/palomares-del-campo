@@ -11,6 +11,7 @@ import { testMailPayload } from './smtp.ts';
 import { MailAuthenticationTemporaryError } from './dkim.ts';
 import * as v from './validation.ts';
 import { testQuestionMessage, testReplyMessage } from './messages.ts';
+import { cancelObsoleteWorkerMessages } from './worker-outbox.ts';
 
 export interface MailTestReport {
   caughtUp: boolean;
@@ -32,7 +33,7 @@ export function assertMailboxState(state: EditorState, config: MailTestConfigura
     state.requests.some(
       (request) =>
         !(
-          config.mode === 'prepare'
+          config.mode !== 'mail-test'
             ? [
                 'received',
                 'clarifying',
@@ -49,7 +50,7 @@ export function assertMailboxState(state: EditorState, config: MailTestConfigura
         (config.mode === 'mail-test' &&
           (request.review !== null || request.reviewHistory.length > 0)) ||
         (config.mode === 'mail-test' && request.publication !== null) ||
-        request.participant !== config.testSender ||
+        (config.mode !== 'worker' && request.participant !== config.testSender) ||
         request.messages.some(
           (message) => message.account !== config.account || !message.sourceHash,
         ),
@@ -219,6 +220,10 @@ export async function runMailTest(
         }
         state = await store.transact((current) => advanceCursor(current, upperUid));
       }
+      if (config.mode === 'worker')
+        state = await store.transact((current) =>
+          cancelObsoleteWorkerMessages(current, config.policy),
+        );
       if (config.sendEnabled && !state.outbox.some((message) => message.status === 'uncertain')) {
         for (const message of state.outbox
           .filter((item) => item.status === 'pending')

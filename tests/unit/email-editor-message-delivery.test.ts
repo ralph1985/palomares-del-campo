@@ -12,6 +12,24 @@ import { mailConfig } from '../fixtures/email-editor-mail.ts';
 import { received, testContext } from '../fixtures/email-editor.ts';
 
 describe('JARVIS message delivery', () => {
+  it('permits worker recipients from the allowlist, binds admin mail and preserves the blind copy', () => {
+    const message = received(testContext()).outbox[0];
+    if (!message) throw new Error('Missing fixture');
+    const config = { ...mailConfig(), mode: 'worker' as const, sendEnabled: true };
+    const outgoing = { ...message, messageId: '<message@example.test>', to: 'other@example.test' };
+    expect(testMailPayload(config, outgoing).envelope.to).toEqual([
+      'other@example.test',
+      'worker@example.test',
+    ]);
+    expect(testMailPayload(config, outgoing).text).not.toContain('Prueba de correo');
+    expect(() => testMailPayload({ ...config, mode: 'prepare' }, outgoing)).toThrow('scope');
+    expect(() => testMailPayload(config, { ...outgoing, to: 'stranger@example.test' })).toThrow(
+      'scope',
+    );
+    expect(() => testMailPayload(config, { ...outgoing, audience: 'admin' })).toThrow('scope');
+    config.policy.allowedSenders = ['editor@example.test'];
+    expect(() => testMailPayload(config, outgoing)).toThrow('scope');
+  });
   it('builds a real MIME message with a blind mailbox copy and JARVIS identity, without sending', async () => {
     const config = { ...mailConfig(), sendEnabled: true };
     const outgoing = received(testContext()).outbox[0];

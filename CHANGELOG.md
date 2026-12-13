@@ -4,6 +4,8 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 ## [Unreleased]
 
+- Conectado el editor de correo a un ciclo programado con runtime fijado, consulta independiente del buzón, remitentes autorizados, aprobación por versión, exclusión, reintentos limitados y respaldos privados. Conserva el estado previo y cancela respuestas obsoletas antes de SMTP. Corregida la interpretación del enlace privado de Vercel y la reutilización comprobada de accesos conservados.
+
 ### 2026-12-13
 
 #### Added

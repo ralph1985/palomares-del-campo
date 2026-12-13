@@ -34,6 +34,7 @@ export async function readPreviewCache(
   directory: string,
   id: string,
   origin: string,
+  allowExpired = false,
 ): Promise<string | null> {
   let handle;
   try {
@@ -54,7 +55,7 @@ export async function readPreviewCache(
       throw new Error('Unsafe private Preview cache.');
     const raw: unknown = JSON.parse(await handle.readFile('utf8'));
     const cached = parse(raw, id, origin);
-    return cached.expiresAt > Date.now() + 60000 ? cached.url : null;
+    return allowExpired || cached.expiresAt > Date.now() + 60000 ? cached.url : null;
   } finally {
     await handle.close();
   }

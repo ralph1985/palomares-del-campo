@@ -39,7 +39,7 @@ const preparation: EditorialPreparation = {
   decision: editorialDecision,
 };
 const head = 'b'.repeat(40);
-function fixtures() {
+function fixtures(stringResponse = false) {
   const repo = { full_name: 'ralph1985/palomares-del-campo' };
   const pr = {
     number: 42,
@@ -107,7 +107,9 @@ function fixtures() {
       deployment.protectionBypass = {
         fixture_share_secret: { scope: 'shareable-link', expires: Date.now() + 86400000 },
       };
-      result = { protectionBypass: deployment.protectionBypass };
+      result = stringResponse
+        ? 'fixture_share_secret'
+        : { protectionBypass: deployment.protectionBypass };
     } else result = deployment;
     return JSON.stringify(result);
   });
@@ -119,6 +121,35 @@ function fixtures() {
   return { pr, deployment, checks, state, command, access, remote };
 }
 describe('GitHub and Vercel delivery evidence', () => {
+  it('handles the provider string response and retains access before further network calls', async () => {
+    const h = fixtures(true);
+    expect((await h.remote.observe(preparation, head, 42))?.previewUrl).toContain(
+      '_vercel_share=fixture_share_secret',
+    );
+    const retained = (await fs.readdir(temporary)).find((name) =>
+      name.startsWith('preview-provider-'),
+    );
+    expect(retained).toBeDefined();
+    expect((await fs.stat(path.join(temporary, retained ?? ''))).mode & 0o077).toBe(0);
+  });
+  it('probes retained access after conservative cache expiry without creating another share', async () => {
+    const h = fixtures();
+    const origin = 'https://palomares-test.vercel.app/';
+    await savePreviewCache(
+      temporary,
+      'dpl_test',
+      origin,
+      origin + '?_vercel_share=retained_fixture_secret',
+      1,
+    );
+    expect((await h.remote.observe(preparation, head, 42))?.previewUrl).toContain(
+      'retained_fixture_secret',
+    );
+    expect(h.state.shared).toBe(false);
+    h.access.mockResolvedValue(false);
+    await expect(h.remote.observe(preparation, head, 42)).rejects.toThrow('accessible');
+    expect(h.state.shared).toBe(false);
+  });
   it('retains a private access URL scoped to one immutable deployment, rejecting other origins', async () => {
     const origin = 'https://palomares-test.vercel.app/';
     const url = origin + '?_vercel_share=fixture_secret';

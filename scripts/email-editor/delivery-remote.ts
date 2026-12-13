@@ -155,18 +155,26 @@ export class GitHubVercelDelivery implements DeliveryRemote {
     const access = this.options.access ?? previewAccessible;
     if (!(await access(url))) {
       url =
-        (await readPreviewCache(this.stateDirectory, id, deployment.url)) ??
+        (await readPreviewCache(this.stateDirectory, id, deployment.url, true)) ??
         shareUrl(raw.protectionBypass, deployment.url, Date.now()) ??
         '';
       if (!url) {
-        const shared = v.record(await this.vercel(`/aliases/${id}/protection-bypass`, 'PATCH'));
+        const shared = await this.vercel(`/aliases/${id}/protection-bypass`, 'PATCH');
         // Preserve the sensitive provider result before interpreting it or making further calls.
         await fs.writeFile(
           path.join(this.stateDirectory, `preview-provider-${id}-${randomUUID()}.json`),
           JSON.stringify(shared),
           { flag: 'wx', mode: 0o600 },
         );
-        url = shareUrl(shared.protectionBypass ?? shared, deployment.url, Date.now()) ?? '';
+        if (typeof shared === 'string') {
+          const token = v.matching(shared, /^[a-zA-Z0-9_-]{8,256}$/);
+          const target = new URL(deployment.url);
+          target.searchParams.set('_vercel_share', token);
+          url = target.href;
+        } else {
+          const body = v.record(shared);
+          url = shareUrl(body.protectionBypass ?? body, deployment.url, Date.now()) ?? '';
+        }
         if (url)
           await savePreviewCache(
             this.stateDirectory,

@@ -64,6 +64,7 @@ export default getViteConfig({
         'scripts/email-editor/editorial-demo.ts',
         'scripts/email-editor/prepare-cli.ts',
         'scripts/email-editor/deliver-cli.ts',
+        'scripts/email-editor/worker-cli.ts',
       ],
       reporter: ['text', 'html', 'lcov'],
       thresholds: {

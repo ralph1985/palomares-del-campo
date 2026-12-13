@@ -6,7 +6,7 @@ import type { EditorPolicy } from './types.ts';
 export class MailConfigurationError extends Error {}
 
 export interface MailTestConfiguration {
-  mode: 'mail-test' | 'prepare';
+  mode: 'mail-test' | 'prepare' | 'worker';
   policy: EditorPolicy;
   account: string;
   stateDirectory: string;
@@ -44,8 +44,8 @@ export function readMailTestConfiguration(env: NodeJS.ProcessEnv): MailTestConfi
     return value;
   };
   const mode = env.WEB_EDIT_MODE;
-  if (mode !== 'mail-test' && mode !== 'prepare')
-    return invalid('WEB_EDIT_MODE (mail-test o prepare)');
+  if (mode !== 'mail-test' && mode !== 'prepare' && mode !== 'worker')
+    return invalid('WEB_EDIT_MODE (mail-test, prepare o worker)');
   if (flag('WEB_EDIT_REUSE_BANDOS_MAILBOX')) {
     return invalid('WEB_EDIT_REUSE_BANDOS_MAILBOX (el editor requiere un buzón independiente)');
   }
@@ -69,7 +69,9 @@ export function readMailTestConfiguration(env: NodeJS.ProcessEnv): MailTestConfi
   }
   const testSender = env.WEB_EDIT_TEST_SENDER?.trim() || allowedSenders[0];
   if (!testSender) return invalid('WEB_EDIT_TEST_SENDER');
-  if (!policy.allowedSenders.includes(testSender)) return invalid('WEB_EDIT_TEST_SENDER');
+  if (mode !== 'worker' && !policy.allowedSenders.includes(testSender))
+    return invalid('WEB_EDIT_TEST_SENDER');
+  if (!/^[^\s@<>]+@[^\s@<>]+$/.test(testSender)) return invalid('WEB_EDIT_TEST_SENDER');
   const stateDirectory = required('WEB_EDIT_STATE_DIR');
   if (!path.isAbsolute(stateDirectory)) return invalid('WEB_EDIT_STATE_DIR');
   const authHeadersVerified = flag('WEB_EDIT_AUTH_HEADERS_VERIFIED');

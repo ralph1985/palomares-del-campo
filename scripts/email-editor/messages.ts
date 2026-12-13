@@ -44,7 +44,7 @@ export function administratorMessage(id: string, reason: string): string {
 
 export function renderJarvisMessage(
   text: string,
-  mode: 'mail-test' | 'prepare' = 'mail-test',
+  mode: 'mail-test' | 'prepare' | 'worker' = 'mail-test',
 ): string {
   const notice =
     mode === 'mail-test' ? 'Prueba de correo: esta respuesta no modifica ni publica la web.' : '';

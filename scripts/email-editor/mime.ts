@@ -92,7 +92,8 @@ function isCandidate(email: Email, config: MailTestConfiguration, state: EditorS
   if (
     !rawFrom ||
     addressParser(rawFrom, { flatten: true }).length !== 1 ||
-    sender !== config.testSender ||
+    !sender ||
+    (config.mode !== 'worker' && sender !== config.testSender) ||
     !config.policy.allowedSenders.includes(sender) ||
     (config.authMode === 'trusted-headers'
       ? !authenticatedByProvider(email, sender, config.trustedAuthservId)

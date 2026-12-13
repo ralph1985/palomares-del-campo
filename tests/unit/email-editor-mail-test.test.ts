@@ -53,6 +53,21 @@ async function harness(sendEnabled = false) {
 }
 
 describe('controlled IMAP/SMTP test cycle', () => {
+  it('admits a second allowed sender only in worker mode and preserves history after revocation', async () => {
+    const h = await harness(true);
+    h.config.mode = 'worker';
+    await h.run('initialize');
+    h.add(11, rawMail({ uid: 11, from: 'Other <other@example.test>' }));
+    expect((await h.run()).admitted).toBe(1);
+    expect((await h.store.read()).requests[0]?.participant).toBe('other@example.test');
+    expect(h.send.mock.calls[0]?.[0].to).toBe('other@example.test');
+    h.config.policy.allowedSenders = ['editor@example.test'];
+    h.add(12, rawMail({ uid: 12, from: 'Other <other@example.test>' }));
+    expect((await h.run()).admitted).toBe(0);
+    expect((await h.store.read()).requests).toHaveLength(1);
+    h.config.mode = 'prepare';
+    await expect(h.run()).rejects.toThrow('exclusivo');
+  });
   it('continues polling while a preparation Preview awaits approval without publishing', async () => {
     const h = await harness();
     h.config.mode = 'prepare';

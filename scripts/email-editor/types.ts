@@ -96,6 +96,18 @@ export interface EditorState {
   preparations: EditorialPreparation[];
   deliveries: EditorialDelivery[];
   publications: EditorialPublication[];
+  workerJobs: WorkerJob[];
+}
+
+export interface WorkerJob {
+  requestId: string;
+  sourceMessageId: string;
+  operation: 'prepare' | 'deliver' | 'publish' | 'manual';
+  checkpoint: string;
+  startedAt: number;
+  failures: number;
+  nextAttemptAt: number;
+  halted: boolean;
 }
 
 export interface EditorialPublication {
@@ -172,6 +184,7 @@ export interface PublicationObservation {
 }
 
 export const emptyState = (): EditorState => ({
+  workerJobs: [],
   publications: [],
   schemaVersion: 1,
   revision: 0,

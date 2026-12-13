@@ -113,6 +113,12 @@ export class EditorStore {
   async editingSession<T>(run: () => Promise<T>): Promise<T> {
     return this.withLock('editing-session.lock', run);
   }
+  async workerSession<T>(run: () => Promise<T>): Promise<T> {
+    return this.withLock('worker-session.lock', run);
+  }
+  async backupSession<T>(run: () => Promise<T>): Promise<T> {
+    return this.withLock('backup-session.lock', run);
+  }
 
   /** Immutable private snapshot, without credentials, before consuming a publication approval. */
   async backup(): Promise<void> {

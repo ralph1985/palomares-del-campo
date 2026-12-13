@@ -29,12 +29,16 @@ export function testMailPayload(config: MailTestConfiguration, message: Outgoing
   v.list(message.references, v.messageId);
   v.nonempty(message.text);
   const domain = config.policy.ownAddress.split('@')[1];
-  const expectedRecipient =
-    message.audience === 'admin' ? config.policy.adminAddress : config.testSender;
+  const recipientAllowed =
+    message.audience === 'admin'
+      ? message.to === config.policy.adminAddress
+      : config.mode === 'worker'
+        ? config.policy.allowedSenders.includes(message.to)
+        : message.to === config.testSender;
   if (
     !config.sendEnabled ||
     message.status === 'cancelled' ||
-    message.to !== expectedRecipient ||
+    !recipientAllowed ||
     !message.messageId.endsWith(`@${domain}>`) ||
     /[\r\n]/.test(message.subject)
   ) {
