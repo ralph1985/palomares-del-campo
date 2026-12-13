@@ -47,8 +47,6 @@ export function renderJarvisMessage(
   mode: 'mail-test' | 'prepare' = 'mail-test',
 ): string {
   const notice =
-    mode === 'mail-test'
-      ? 'Prueba de correo: esta respuesta no modifica ni publica la web.'
-      : 'Edición en preparación: los cambios aún no están publicados.';
-  return `${notice}\n\n${text}\n\n—\n${jarvisIdentity.signature}`;
+    mode === 'mail-test' ? 'Prueba de correo: esta respuesta no modifica ni publica la web.' : '';
+  return `${notice ? `${notice}\n\n` : ''}${text}\n\n—\n${jarvisIdentity.signature}`;
 }

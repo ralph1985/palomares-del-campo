@@ -4,6 +4,12 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 ## [Unreleased]
 
+### 2026-12-13
+
+#### Fixed
+
+- Admitida la aprobación escrita antes de una conversación citada por Outlook, conservando la verificación de firma y código; añadida reconciliación supervisada de mensajes ya recibidos y respuestas de publicación sin avisos contradictorios.
+
 ### 2026-12-12
 
 #### Added

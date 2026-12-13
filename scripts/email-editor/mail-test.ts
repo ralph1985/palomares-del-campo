@@ -39,13 +39,15 @@ export function assertMailboxState(state: EditorState, config: MailTestConfigura
                 'editing',
                 'checking',
                 'awaiting_approval',
+                'publishing',
+                'published',
                 'blocked',
               ]
             : ['received', 'clarifying', 'blocked']
         ).includes(request.status) ||
         (config.mode === 'mail-test' &&
           (request.review !== null || request.reviewHistory.length > 0)) ||
-        request.publication !== null ||
+        (config.mode === 'mail-test' && request.publication !== null) ||
         request.participant !== config.testSender ||
         request.messages.some(
           (message) => message.account !== config.account || !message.sourceHash,

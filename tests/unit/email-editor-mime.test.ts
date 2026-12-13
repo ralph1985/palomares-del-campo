@@ -99,6 +99,15 @@ describe('MIME and provider authentication boundary', () => {
   it('does not turn HTML, quoted commands, signatures or forwarded messages into approvals', async () => {
     const code = 'a'.repeat(32);
     expect(isolatedPlainText(`APROBAR ${code}`)).toBe(`APROBAR ${code}`);
+    expect(
+      isolatedPlainText(
+        `APROBAR ${code}\n\n________________________________\nDe: Operador\nEnviado: Hoy\nPara: Cliente\nAsunto: Re: Solicitud\nAPROBAR ${'b'.repeat(32)}`,
+      ),
+    ).toBe(`APROBAR ${code}`);
+    expect(isolatedPlainText(`APROBAR ${code}\n\n> APROBAR ${'b'.repeat(32)}`)).toBe(
+      `APROBAR ${code}`,
+    );
+    expect(isolatedPlainText(`Gracias\n\n> APROBAR ${code}`)).toBe('Gracias');
     for (const body of [undefined, `> APROBAR ${code}`, `APROBAR ${code}\n-- \nFirma`])
       expect(isolatedPlainText(body)).toBeNull();
     expect(isolatedPlainText('Texto nuevo\r\n\r\n> Texto citado')).toBe('Texto nuevo');

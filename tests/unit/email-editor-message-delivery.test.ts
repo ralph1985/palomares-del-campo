@@ -3,7 +3,11 @@ import PostalMime from 'postal-mime';
 import { describe, expect, it } from 'vitest';
 import { testMailPayload } from '../../scripts/email-editor/smtp.ts';
 import { parseApproval } from '../../scripts/email-editor/inbox.ts';
-import { previewMessage, renderJarvisMessage } from '../../scripts/email-editor/messages.ts';
+import {
+  previewMessage,
+  publishedMessage,
+  renderJarvisMessage,
+} from '../../scripts/email-editor/messages.ts';
 import { mailConfig } from '../fixtures/email-editor-mail.ts';
 import { received, testContext } from '../fixtures/email-editor.ts';
 
@@ -46,9 +50,15 @@ describe('JARVIS message delivery', () => {
       { ...mailConfig(), mode: 'prepare', sendEnabled: true },
       { ...outgoing, messageId: '<message@example.test>' },
     );
-    expect(payload.text).toContain('Edición en preparación');
+    expect(payload.text).toContain('He recibido tu solicitud');
     expect(payload.text).not.toContain('Prueba de correo');
     expect(payload.bcc).toBe('worker@example.test');
+  });
+  it('does not contradict the verified publication notification in prepare mode', () => {
+    const text = renderJarvisMessage(publishedMessage('https://example.test/'), 'prepare');
+    expect(text).toContain('El cambio ya está publicado');
+    expect(text).not.toContain('aún no están publicados');
+    expect(text).not.toContain('Prueba de correo');
   });
   it('explains that a shared Preview link is private and can expire', () => {
     expect(

@@ -62,10 +62,10 @@ export function isolatedPlainText(text: string | undefined): string | null {
         lines.slice(index + 2, index + 6).some((next) => /^(?:Asunto|Subject):\s/.test(next))),
   );
   const fresh = (quote < 0 ? lines : lines.slice(0, quote)).join('\n').trim();
-  // An approval is accepted only when the entire plain body is the clean command.
+  // Only the fresh block may approve. A recognized quote may follow; signatures may not.
   if (
     (/APROBAR\b/.test(fresh) || (!fresh && /APROBAR\b/.test(text))) &&
-    !/^APROBAR [a-f0-9]{32}$/.test(text.trim())
+    (!/^APROBAR [a-f0-9]{32}$/.test(fresh) || (quote >= 0 && /^-- $/.test(lines[quote] ?? '')))
   )
     return null;
   return fresh;

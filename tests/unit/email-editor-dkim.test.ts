@@ -130,6 +130,22 @@ describe('local cryptographic DKIM verification', () => {
     const next = receiveMessage(state, normalized, simulationPolicy, context);
     expect(next.requests[0]?.review?.approvedBy).toBe(normalized.messageId);
   });
+  it('accepts a fresh signed approval above an Outlook quote while ignoring quoted approval commands', async () => {
+    const context = testContext();
+    const state = previewReady(context);
+    const code = latestCode(state);
+    const raw = await signedMail({
+      headers: headerList.replace(':in-reply-to:references', ''),
+      extraHeaders: ['References: <untrusted@example.test>'],
+      body: `APROBAR ${code}\r\n\r\n________________________________\r\nDe: Operador\r\nEnviado: Hoy\r\nPara: Editor\r\nAsunto: Re: Solicitud\r\nAPROBAR ${'f'.repeat(32)}`,
+    });
+    const normalized = await normalizeSource(raw, identity, config(), state);
+    expect(normalized.newText).toBe(`APROBAR ${code}`);
+    expect(normalized.threadRequestId).toBe(requestId(state));
+    expect(
+      receiveMessage(state, normalized, simulationPolicy, context).requests[0]?.review?.approvedBy,
+    ).toBe(normalized.messageId);
+  });
   it('accepts a real signature without trusting Authentication-Results or ARC', async () => {
     const raw = await signedMail();
     const email = await PostalMime.parse(raw);

@@ -6,7 +6,7 @@ import { EditorStore } from '../../scripts/email-editor/store.ts';
 import { runMailTest } from '../../scripts/email-editor/mail-test.ts';
 import type { HeaderSnapshot, MailboxSnapshot } from '../../scripts/email-editor/mail-types.ts';
 import { maximumMailBytes } from '../../scripts/email-editor/mail-types.ts';
-import { update } from '../../scripts/email-editor/core.ts';
+import { transition, update } from '../../scripts/email-editor/core.ts';
 import { mailConfig, rawHeaders, rawMail } from '../fixtures/email-editor-mail.ts';
 import { received, testContext } from '../fixtures/email-editor.ts';
 import type { OutgoingMessage } from '../../scripts/email-editor/types.ts';
@@ -79,6 +79,34 @@ describe('controlled IMAP/SMTP test cycle', () => {
     expect((await h.run()).admitted).toBe(0);
     expect((await h.store.read()).requests[0]?.status).toBe('awaiting_approval');
     expect((await h.store.read()).requests[0]?.publication).toBeNull();
+    h.config.mode = 'mail-test';
+    await expect(h.run()).rejects.toThrow('exclusivo');
+    h.config.mode = 'prepare';
+    await h.store.transact((state) =>
+      update(state, (draft) => {
+        const current = draft.requests[0];
+        if (!current?.review) throw new Error('Missing reviewed fixture.');
+        current.review.approvedBy = '<mail-11@example.test>';
+        current.review.consumed = true;
+        transition(current, 'publishing', 'approval-consumed', h.context);
+      }),
+    );
+    expect((await h.run()).admitted).toBe(0);
+    expect((await h.store.read()).requests[0]?.status).toBe('publishing');
+    await h.store.transact((state) =>
+      update(state, (draft) => {
+        const current = draft.requests[0];
+        if (!current) throw new Error('Missing fixture.');
+        transition(current, 'published', 'production-verified', h.context);
+        current.publication = {
+          mergeSha: 'c'.repeat(40),
+          productionSha: 'c'.repeat(40),
+          url: 'https://site.example.test/',
+        };
+      }),
+    );
+    expect((await h.run()).admitted).toBe(0);
+    expect((await h.store.read()).requests[0]?.status).toBe('published');
     h.config.mode = 'mail-test';
     await expect(h.run()).rejects.toThrow('exclusivo');
   });
