@@ -12,6 +12,8 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 #### Fixed
 
+- El planificador de correo recibe las fuentes y estados ya publicados como contexto de solo lectura y distingue las operaciones fuera de alcance antes de pedir más datos; evita reclamar de nuevo los enlaces existentes sin ampliar sus permisos de edición.
+
 - Admitida la aprobación escrita antes de una conversación citada por Outlook, conservando la verificación de firma y código; añadida reconciliación supervisada de mensajes ya recibidos y respuestas de publicación sin avisos contradictorios.
 
 ### 2026-12-12
