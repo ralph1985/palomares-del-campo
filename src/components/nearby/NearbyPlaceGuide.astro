@@ -59,7 +59,9 @@ const socialImage = featuredImage
           <p class="guide-introduction">{guide.introduction}</p>
         </div>
         {featuredImage && (
-          <figure class="guide-featured-image">
+          <figure
+            class={`guide-featured-image${guide.slug === 'castillo-torrebuceit' ? ' guide-featured-image--square' : ''}`}
+          >
             <Image
               src={featuredImage.src}
               alt={featuredImage.alt}
@@ -235,6 +237,11 @@ const socialImage = featuredImage
 
   .guide-featured-image img {
     aspect-ratio: 1.15;
+  }
+
+  .guide-featured-image.guide-featured-image--square img {
+    aspect-ratio: 1;
+    height: auto;
   }
 
   figcaption {
