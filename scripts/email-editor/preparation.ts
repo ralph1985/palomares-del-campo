@@ -38,7 +38,7 @@ export type EditorialPlanner = (
   conversation: string[],
 ) => Promise<EditorialDecision>;
 
-function conversation(state: EditorState, request: EditRequest): string[] {
+export function preparationConversation(state: EditorState, request: EditRequest): string[] {
   return request.messages.flatMap((message) => [
     ...(message.newText?.trim() ? [`Cliente: ${message.newText}`] : []),
     ...state.outbox
@@ -159,7 +159,7 @@ export async function prepareEmailRequest(
         throw new Error('Preparation snapshot changed.');
       if (preparation.status === 'planning') {
         const decision = input.newText?.trim()
-          ? await planner(snapshot, conversation(state, getRequest(state, requestId)))
+          ? await planner(snapshot, preparationConversation(state, getRequest(state, requestId)))
           : { action: 'clarify', message: unreadableReplyMessage, changes: [] };
         // Validate the whole decision before persisting, even for injected/test planners.
         const parsed = parseEditorialDecision(decision);

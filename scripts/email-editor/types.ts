@@ -100,6 +100,7 @@ export interface EditorState {
 }
 
 export interface WorkerJob {
+  generation?: number;
   requestId: string;
   sourceMessageId: string;
   operation: 'prepare' | 'deliver' | 'publish' | 'manual';
@@ -141,6 +142,8 @@ export interface EditorialDelivery {
 }
 
 export interface EditorialPreparation {
+  engine?: 'code';
+  codePlan?: import('./code-plan.ts').CodePlan | null;
   id: string;
   requestId: string;
   sourceMessageId: string;

@@ -106,6 +106,11 @@ export class GitEditorialWorkspace implements EditorialWorkspace {
   }
 
   async main(): Promise<{ sha: string; sources: EditorialSources }> {
+    const sha = await this.mainSha();
+    return { sha, sources: await this.sourcesAt(sha) };
+  }
+
+  protected async mainSha(): Promise<string> {
     await this.assertRepository();
     await this.git(
       ['fetch', '--no-tags', 'origin', 'refs/heads/main:refs/remotes/origin/main'],
@@ -115,7 +120,7 @@ export class GitEditorialWorkspace implements EditorialWorkspace {
     const sha = v.sha(
       (await this.git(['rev-parse', '--verify', 'refs/remotes/origin/main^{commit}'])).trim(),
     );
-    return { sha, sources: await this.sourcesAt(sha) };
+    return sha;
   }
 
   async sourcesAt(sha: string): Promise<EditorialSources> {

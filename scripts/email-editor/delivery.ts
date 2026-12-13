@@ -152,7 +152,7 @@ export async function deliverEmailRequest(
             preparation.requestId,
             preparation.sourceMessageId,
             observation,
-            `He preparado una versión de prueba de tu cambio. Rama: ${preparation.branch}.`,
+            `${preparation.codePlan?.message ?? 'He preparado una versión de prueba de tu cambio.'} Rama: ${preparation.branch}.`,
             context,
           );
           return update(next, (draft) => {
