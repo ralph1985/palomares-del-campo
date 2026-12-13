@@ -6,7 +6,7 @@ import { workerJobKey } from './worker-schema.ts';
 
 export type WorkerTask = Pick<
   WorkerJob,
-  'requestId' | 'sourceMessageId' | 'operation' | 'checkpoint'
+  'requestId' | 'sourceMessageId' | 'operation' | 'checkpoint' | 'generation'
 >;
 export interface WorkerOperations {
   poll(): Promise<MailTestReport>;
@@ -32,7 +32,16 @@ export function selectWorkerTask(
     const r = getRequest(state, id);
     const message = source ?? r.messages.at(-1)?.messageId;
     if (!message) throw new Error('Missing worker input.');
-    return { requestId: id, sourceMessageId: message, operation, checkpoint };
+    const generation = state.preparations.filter(
+      (p) => p.requestId === id && p.sourceMessageId === message && p.status === 'superseded',
+    ).length;
+    return {
+      requestId: id,
+      sourceMessageId: message,
+      operation,
+      checkpoint,
+      ...(generation ? { generation } : {}),
+    };
   };
   const publication = state.publications.find((p) => !['complete', 'blocked'].includes(p.phase));
   if (publication)

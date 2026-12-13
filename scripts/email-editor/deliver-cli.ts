@@ -25,9 +25,9 @@ async function main(): Promise<void> {
     )
   )
     throw new Error('Preparation not ready.');
-  const [{ GitDeliveryWorkspace }, { GitHubVercelDelivery }, { deliverEmailRequest }] =
+  const [{ GitCodeDeliveryWorkspace }, { GitHubVercelDelivery }, { deliverEmailRequest }] =
     await Promise.all([
-      import('./delivery-worktree.ts'),
+      import('./code-delivery.ts'),
       import('./delivery-remote.ts'),
       import('./delivery.ts'),
     ]);
@@ -37,7 +37,7 @@ async function main(): Promise<void> {
     store,
     id,
     config.policy,
-    new GitDeliveryWorkspace(root, config.stateDirectory),
+    new GitCodeDeliveryWorkspace(root, config.stateDirectory),
     new GitHubVercelDelivery(config.stateDirectory),
     { ...systemContext, messageIdDomain: domain },
   );

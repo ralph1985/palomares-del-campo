@@ -90,26 +90,24 @@ async function main() {
     return;
   }
   const [
-    { GitEditorialWorkspace },
-    { GitDeliveryWorkspace },
+    { GitCodeWorkspace },
+    { GitCodeDeliveryWorkspace },
     { GitHubVercelDelivery },
     { GitHubVercelPublication },
-    { prepareEmailRequest },
+    { prepareWebsiteRequest },
     { deliverEmailRequest },
     { publishEmailRequest },
-    { planEditorialChange },
   ] = await Promise.all([
-    import('./worktree.ts'),
-    import('./delivery-worktree.ts'),
+    import('./code-workspace.ts'),
+    import('./code-delivery.ts'),
     import('./delivery-remote.ts'),
     import('./publication-remote.ts'),
-    import('./preparation.ts'),
+    import('./code-preparation.ts'),
     import('./delivery.ts'),
     import('./publication.ts'),
-    import('./editorial-planner.ts'),
   ]);
-  const workspace = new GitEditorialWorkspace(root, config.stateDirectory);
-  const deliveryWorkspace = new GitDeliveryWorkspace(root, config.stateDirectory);
+  const workspace = new GitCodeWorkspace(root, config.stateDirectory);
+  const deliveryWorkspace = new GitCodeDeliveryWorkspace(root, config.stateDirectory);
   const remote = new GitHubVercelDelivery(config.stateDirectory);
   const domain = config.policy.ownAddress.split('@')[1];
   if (!domain) throw new Error('Missing outgoing domain.');
@@ -119,15 +117,7 @@ async function main() {
     config.policy,
     {
       poll,
-      prepare: (id) =>
-        prepareEmailRequest(
-          store,
-          id,
-          config.policy,
-          workspace,
-          (snapshot, conversation) => planEditorialChange(snapshot, conversation),
-          context,
-        ),
+      prepare: (id) => prepareWebsiteRequest(store, id, config.policy, workspace, context),
       deliver: (id) =>
         deliverEmailRequest(store, id, config.policy, deliveryWorkspace, remote, context),
       publish: (id) =>

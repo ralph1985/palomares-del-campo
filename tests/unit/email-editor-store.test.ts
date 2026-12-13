@@ -113,6 +113,7 @@ describe('editor private storage and recovery', () => {
 
   it('rejects shared directories and symlinked directories or ancestors', async () => {
     await fs.mkdir(directory(), { mode: 0o755 });
+    await fs.chmod(directory(), 0o755);
     await expect(EditorStore.open(directory())).rejects.toThrow('private');
     const linked = path.join(temporary, 'linked');
     await fs.symlink(directory(), linked);
@@ -136,6 +137,7 @@ describe('editor private storage and recovery', () => {
     await expect(store.read()).rejects.toThrow('private');
     await fs.unlink(stateFile);
     await fs.writeFile(stateFile, JSON.stringify(emptyState()), { mode: 0o644 });
+    await fs.chmod(stateFile, 0o644);
     await expect(store.read()).rejects.toThrow('private');
     await fs.chmod(stateFile, 0o600);
     await fs.truncate(stateFile, 32 * 1024 * 1024 + 1);

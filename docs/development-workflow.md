@@ -25,7 +25,7 @@ Este proyecto mantiene `develop` como integración y Preview persistente, y `mai
 
 ## Excepción diseñada: peticiones por correo
 
-El [flujo de edición por correo](email-editing-workflow.md) partirá de `main` y abrirá PRs hacia `main` para pequeñas ediciones de remitentes autorizados. Cada publicación requerirá una Preview comprobada, los checks exigidos y una orden `APROBAR <código>` ligada a la versión revisada. Después se abrirá o reutilizará una PR interna hacia `develop`. El núcleo local ya dispone de simulación y pruebas; las operaciones remotas siguen pendientes. Esta excepción acordada no modifica el circuito del trabajo interactivo habitual ni habilita una automatización todavía.
+El [flujo de edición por correo](email-editing-workflow.md) partirá de `main` y abrirá PRs hacia `main` para pequeñas ediciones de remitentes autorizados. Cada publicación requerirá una Preview comprobada, los checks exigidos y una orden `APROBAR <código>` ligada a la versión revisada. Después se abrirá o reutilizará una PR interna hacia `develop`. El ciclo está implementado con correo autenticado, edición de código aislada, validaciones y publicación reanudable. El cron del host utiliza un runtime fijado por commit y mantiene configuración y estado privados fuera de Git. Esta excepción no modifica el circuito del trabajo interactivo habitual.
 
 ## CI y protección de ramas
 

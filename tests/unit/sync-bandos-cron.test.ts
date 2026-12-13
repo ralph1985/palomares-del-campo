@@ -22,6 +22,37 @@ const cronWorker = readFileSync(
   'utf8',
 );
 
+function isolatedCheckout(home: string): string {
+  const root = path.join(home, 'interactive-checkout');
+  const scripts = path.join(root, 'scripts');
+  mkdirSync(scripts, { recursive: true });
+  writeFileSync(path.join(scripts, 'sync-bandos-cron.sh'), cronLauncher);
+  writeFileSync(path.join(scripts, 'sync-bandos-cron-worker.sh'), cronWorker);
+  writeFileSync(
+    path.join(scripts, 'cron-worktree-lock.py'),
+    readFileSync(new URL('../../scripts/cron-worktree-lock.py', import.meta.url)),
+  );
+  const env = { HOME: home, PATH: '/usr/bin:/bin' };
+  execFileSync('git', ['init', '--initial-branch=fixture'], { cwd: root, env });
+  execFileSync(
+    'git',
+    [
+      '-c',
+      'user.name=Test',
+      '-c',
+      'user.email=test@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
+      'commit',
+      '--allow-empty',
+      '-m',
+      'Fixture',
+    ],
+    { cwd: root, env },
+  );
+  return root;
+}
+
 describe('bandos cron validation order', () => {
   it('takes the common worktree lock before the worker can align main', () => {
     const branchGuardIndex = cronWorker.indexOf('branch --show-current');
@@ -43,8 +74,8 @@ describe('bandos cron validation order', () => {
   });
 
   it('fails closed from the interactive checkout without switching its branch or HEAD', () => {
-    const projectRoot = path.resolve('.');
     const home = mkdtempSync(path.join(os.tmpdir(), 'bandos-main-guard-'));
+    const projectRoot = isolatedCheckout(home);
     const environment: NodeJS.ProcessEnv = {
       HOME: home,
       TMPDIR: home,
@@ -91,8 +122,8 @@ describe('bandos cron validation order', () => {
   });
 
   it('re-acquires the lock instead of trusting a forged descriptor when running the worker directly', () => {
-    const projectRoot = path.resolve('.');
     const home = mkdtempSync(path.join(os.tmpdir(), 'bandos-worker-lock-'));
+    const projectRoot = isolatedCheckout(home);
     const environment: NodeJS.ProcessEnv = {
       HOME: home,
       TMPDIR: home,

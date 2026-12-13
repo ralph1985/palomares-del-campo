@@ -9,7 +9,7 @@ import { sha } from './validation.ts';
 
 const repositoryUrl = 'https://github.com/ralph1985/palomares-del-campo.git';
 const commitTitle = (preparation: EditorialPreparation) =>
-  `feat(content): web edit ${preparation.id}`;
+  `feat(${preparation.engine === 'code' ? 'web' : 'content'}): web edit ${preparation.id}`;
 
 export class GitDeliveryWorkspace extends GitEditorialWorkspace implements DeliveryWorkspace {
   constructor(
@@ -41,7 +41,7 @@ export class GitDeliveryWorkspace extends GitEditorialWorkspace implements Deliv
     return { ...draft, formatted };
   }
 
-  private async assertTree(preparation: EditorialPreparation): Promise<string> {
+  protected async assertTree(preparation: EditorialPreparation): Promise<string> {
     await this.assertRepository();
     const tree = this.pathFor(preparation);
     if (
