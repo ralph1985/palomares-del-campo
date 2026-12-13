@@ -146,7 +146,20 @@ async function main() {
     controls.retries,
     context,
   );
-  console.log(JSON.stringify(result));
+  const [{ cleanupPublishedWorktree }, { GitPublishedWorktreeCleaner }] = await Promise.all([
+    import('./worktree-cleanup.ts'),
+    import('./worktree-removal.ts'),
+  ]);
+  const cleanup = ['idle', 'complete'].includes(result.phase)
+    ? await cleanupPublishedWorktree(
+        store,
+        config.policy,
+        new GitPublishedWorktreeCleaner(root, config.stateDirectory),
+        context,
+      )
+    : { phase: 'idle' };
+  if (cleanup.phase === 'retained') await poll();
+  console.log(JSON.stringify({ ...result, cleanup: cleanup.phase }));
   if (['halted', 'smtp_uncertain'].includes(result.phase)) process.exitCode = 1;
 }
 main().catch((e: unknown) => {

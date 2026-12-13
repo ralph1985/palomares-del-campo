@@ -4,6 +4,8 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 ## [Unreleased]
 
+- El editor de correo retira automáticamente el worktree de las nuevas publicaciones aprobadas y verificadas en producción. Conserva ramas e historial; si detecta cambios locales, archivos ignorados ajenos o una identidad distinta, mantiene el worktree y avisa al responsable.
+
 - El editor de correo puede preparar cambios reales de código y presentación con Codex, incluyendo componentes, CSS e imágenes existentes. Sustituye el catálogo cerrado para peticiones nuevas y conserva los intentos anteriores. Añade permisos de archivos restringidos, pruebas aisladas y un manifiesto verificable del diff antes de ofrecer la Preview.
 
 - Conectado el editor de correo a un ciclo programado con runtime fijado, consulta independiente del buzón, remitentes autorizados, aprobación por versión, exclusión, reintentos limitados y respaldos privados. Conserva el estado previo y cancela respuestas obsoletas antes de SMTP. Corregida la interpretación del enlace privado de Vercel y la reutilización comprobada de accesos conservados.
