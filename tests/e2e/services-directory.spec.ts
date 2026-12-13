@@ -56,9 +56,27 @@ test.describe('directorio Servicios del pueblo', () => {
     ).toBeVisible();
     await expect(page.getByText(/Fuente · 28 de junio de 2024:/)).toBeVisible();
     await expect(page.getByText('Vigencia sin verificar').first()).toBeVisible();
-    await expect(page.getByText(/^Dirección:/)).toHaveCount(0);
+    // email-editor:reviewed-details:start
+    const expectedDetailsFromReviewedSources: Record<string, { address: string; hours?: string }> =
+      {
+        'bar-los-arcos': {
+          address: 'C. Santo Cristo de la Paz, 9, Palomares del Campo',
+          hours: 'Según TodoBares: martes a domingo, 7:00–1:00; lunes cerrado.',
+        },
+        'pub-colins': { address: 'C. los Ladrillos, 1, Palomares del Campo' },
+      };
+    await expect(page.getByText(/^Dirección:/)).toHaveCount(2);
     await expect(page.getByText(/^Teléfono:/)).toHaveCount(0);
-    await expect(page.getByText(/^Horario:/)).toHaveCount(0);
+    await expect(page.getByText(/^Horario:/)).toHaveCount(1);
+    for (const [id, expected] of Object.entries(expectedDetailsFromReviewedSources)) {
+      const card = page.locator('article[aria-labelledby="service-' + id + '"]');
+      await expect(card).toContainText(expected.address);
+      await expect(card.getByText('Estado de revisión', { exact: true })).toHaveCount(0);
+      await expect(card.locator('.service-card__status')).toHaveText('Abierto');
+      await expect(card.getByRole('link')).toBeVisible();
+      if (expected.hours) await expect(card).toContainText(expected.hours);
+    }
+    // email-editor:reviewed-details:end
     await expect(page.getByText(/TODO\(AYTO\)/)).toHaveCount(0);
 
     for (const width of [320, 375, 390]) {

@@ -24,7 +24,7 @@ const sourceDateLabel = service.source.sourceDate
   </div>
   <p class="service-card__summary">{service.summary}</p>
   <p class="service-card__status">
-    <span>Estado de revisión</span>
+    {!['bar-los-arcos', 'pub-colins'].includes(service.id) && <span>Estado de revisión</span>}
     {serviceStatusLabels[service.status]}
   </p>
   {service.address && (

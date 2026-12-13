@@ -1,15 +1,16 @@
 import type { EditorialDecision, EditorialSources } from '../../scripts/email-editor/editorial.ts';
 import { readFileSync } from 'node:fs';
+// Fixed pre-edit sources: published client changes must not rewrite this migration fixture.
 export const serviceCardSource = readFileSync(
-  new URL('../../src/components/services/ServiceCard.astro', import.meta.url),
+  new URL('./editorial-service-card.txt', import.meta.url),
   'utf8',
 );
 export const serviceTestSource = readFileSync(
-  new URL('../unit/services.test.ts', import.meta.url),
+  new URL('./editorial-services-unit.txt', import.meta.url),
   'utf8',
 );
 export const serviceBrowserTestSource = readFileSync(
-  new URL('../e2e/services-directory.spec.ts', import.meta.url),
+  new URL('./editorial-services-browser.txt', import.meta.url),
   'utf8',
 );
 

@@ -44,7 +44,7 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: `pnpm exec astro ${usePreviewServer ? 'preview' : 'dev'} --host 127.0.0.1 --port ${localPort} --strictPort`,
+          command: `pnpm exec astro ${usePreviewServer ? 'preview' : 'dev --ignore-lock'} --host 127.0.0.1 --port ${localPort} --strictPort`,
           url: baseURL,
           reuseExistingServer: false,
           timeout: 120_000,
