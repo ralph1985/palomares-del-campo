@@ -1,11 +1,19 @@
 import type { EditorState, WorkerJob } from './types.ts';
 import * as v from './validation.ts';
 export const workerJobKey = (
-  job: Pick<WorkerJob, 'requestId' | 'sourceMessageId' | 'operation' | 'checkpoint'>,
-) => JSON.stringify([job.requestId, job.sourceMessageId, job.operation, job.checkpoint]);
+  job: Pick<WorkerJob, 'requestId' | 'sourceMessageId' | 'operation' | 'checkpoint' | 'generation'>,
+) =>
+  JSON.stringify([
+    job.requestId,
+    job.sourceMessageId,
+    job.operation,
+    job.checkpoint,
+    job.generation ?? 0,
+  ]);
 export function parseWorkerJob(input: unknown): WorkerJob {
   const x = v.record(input);
   const job = {
+    ...(x.generation === undefined ? {} : { generation: v.integer(x.generation) }),
     requestId: v.identifier(x.requestId),
     sourceMessageId: v.messageId(x.sourceMessageId),
     operation: v.choice(x.operation, ['prepare', 'deliver', 'publish', 'manual']),

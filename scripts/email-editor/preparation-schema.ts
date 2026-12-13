@@ -1,13 +1,22 @@
 import { parseEditorialDecision } from './editorial-decision.ts';
 import type { EditorialPreparation, EditorState } from './types.ts';
 import * as v from './validation.ts';
+import { parseCodePlan } from './code-plan.ts';
 
 export function parsePreparation(input: unknown): EditorialPreparation {
   const item = v.record(input);
+  if (item.engine === undefined && item.codePlan !== undefined)
+    throw new Error('Code plan lacks its engine.');
   const id = v.identifier(item.id);
   const branch = v.string(item.branch);
   if (branch !== `automation/web-edit-${id}`) throw new Error('Invalid preparation branch.');
   const preparation: EditorialPreparation = {
+    ...(item.engine === undefined
+      ? {}
+      : {
+          engine: v.choice(item.engine, ['code']),
+          codePlan: v.nullable(item.codePlan, parseCodePlan),
+        }),
     id,
     requestId: v.identifier(item.requestId),
     sourceMessageId: v.messageId(item.sourceMessageId),
@@ -36,9 +45,15 @@ export function parsePreparation(input: unknown): EditorialPreparation {
     const expected = Object.entries(requiredAction).find(
       ([key]) => key === preparation.status,
     )?.[1];
-    if ((preparation.decision?.action ?? null) !== expected)
+    if (
+      ((preparation.engine === 'code'
+        ? preparation.codePlan?.action
+        : preparation.decision?.action) ?? null) !== expected
+    )
       throw new Error('Invalid preparation decision.');
   }
+  if (preparation.engine === 'code' && preparation.decision !== null)
+    throw new Error('Mixed preparation engines.');
   return preparation;
 }
 

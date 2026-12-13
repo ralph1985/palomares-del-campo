@@ -29,23 +29,17 @@ async function main(): Promise<void> {
   if (config.mode !== 'prepare') throw new Error('Preparation mode is required.');
   const id = identifier(args[1]);
   assertMailboxState(state, config);
-  const [{ GitEditorialWorkspace }, { prepareEmailRequest }, { planEditorialChange }] =
-    await Promise.all([
-      import('./worktree.ts'),
-      import('./preparation.ts'),
-      import('./editorial-planner.ts'),
-    ]);
-  const workspace = new GitEditorialWorkspace(root, config.stateDirectory);
+  const [{ GitCodeWorkspace }, { prepareWebsiteRequest }] = await Promise.all([
+    import('./code-workspace.ts'),
+    import('./code-preparation.ts'),
+  ]);
+  const workspace = new GitCodeWorkspace(root, config.stateDirectory);
   const domain = config.policy.ownAddress.split('@')[1];
   if (!domain) throw new Error('Missing outgoing Message-ID domain.');
-  const result = await prepareEmailRequest(
-    store,
-    id,
-    config.policy,
-    workspace,
-    (snapshot, conversation) => planEditorialChange(snapshot, conversation),
-    { ...systemContext, messageIdDomain: domain },
-  );
+  const result = await prepareWebsiteRequest(store, id, config.policy, workspace, {
+    ...systemContext,
+    messageIdDomain: domain,
+  });
   console.log(JSON.stringify({ preparationId: result.preparationId, status: result.status }));
   if (result.status === 'failed' || result.status === 'blocked') process.exitCode = 1;
 }
