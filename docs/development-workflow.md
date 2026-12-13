@@ -23,6 +23,10 @@ Este proyecto mantiene `develop` como integración y Preview persistente, y `mai
 4. Fusiona solo con autorización explícita. Después, verifica que el deployment de producción de Vercel corresponde al commit fusionado.
 5. Si un arreglo urgente se hace mediante una PR separada a `main`, intégralo después también en `develop` mediante PR.
 
+## Excepción diseñada: peticiones por correo
+
+El [flujo de edición por correo](email-editing-workflow.md) partirá de `main` y abrirá PRs hacia `main` para pequeñas ediciones de remitentes autorizados. Cada publicación requerirá una Preview comprobada, los checks exigidos y una orden `APROBAR <código>` ligada a la versión revisada. Después se abrirá o reutilizará una PR interna hacia `develop`. El núcleo local ya dispone de simulación y pruebas; las operaciones remotas siguen pendientes. Esta excepción acordada no modifica el circuito del trabajo interactivo habitual ni habilita una automatización todavía.
+
 ## CI y protección de ramas
 
 El workflow `CI` ejecuta el check `Verify` en pushes a `develop` y `main`, y en PRs cuya base sea cualquiera de esas ramas. `develop` y `main` requieren PR y el check `Verify`, con ramas actualizadas respecto a su base antes de fusionar. No se exigen aprobaciones obligatorias para permitir el flujo de un solo responsable; esto no sustituye la revisión y autorización del responsable.

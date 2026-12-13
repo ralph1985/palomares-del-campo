@@ -4,6 +4,43 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 ## [Unreleased]
 
+- Conectado el editor de correo a un ciclo programado con runtime fijado, consulta independiente del buzón, remitentes autorizados, aprobación por versión, exclusión, reintentos limitados y respaldos privados. Conserva el estado previo y cancela respuestas obsoletas antes de SMTP. Corregida la interpretación del enlace privado de Vercel y la reutilización comprobada de accesos conservados.
+
+### 2026-12-13
+
+#### Added
+
+- Ampliado el editor de correo con una operación revisada para mostrar las direcciones de Los Arcos y Colin’s y el horario de Los Arcos atribuido a TodoBares, conservando sus fuentes y estados y retirando solo el rótulo de revisión de esas fichas. Permite retomar solicitudes bloqueadas tras la ampliación sin perder decisiones ni originales.
+
+- Añadido un publicador manual reanudable para las ediciones aprobadas por correo: guarda respaldo e intención antes de fusionar con protecciones, reconcilia respuestas inciertas sin repetir la fusión, verifica el commit de producción y su dominio, encola la confirmación y abre la PR interna de retorno a `develop`. Desactivado por defecto; no instala cron ni envía SMTP. Incluye pruebas de fallos y concurrencia con APIs simuladas.
+
+#### Fixed
+
+- El planificador de correo recibe las fuentes y estados ya publicados como contexto de solo lectura y distingue las operaciones fuera de alcance antes de pedir más datos; evita reclamar de nuevo los enlaces existentes sin ampliar sus permisos de edición.
+
+- Admitida la aprobación escrita antes de una conversación citada por Outlook, conservando la verificación de firma y código; añadida reconciliación supervisada de mensajes ya recibidos y respuestas de publicación sin avisos contradictorios.
+
+### 2026-12-12
+
+#### Added
+
+- Añadido el núcleo local del flujo de pequeñas ediciones por correo: estados, aclaraciones en el hilo, persistencia privada, duplicados, historial y aprobaciones por versión. Incluye una simulación sin efectos remotos; conexión al buzón, edición real y activación pendientes.
+- Añadidos adaptadores IMAP/SMTP en modo de prueba: remitente único, lectura sin alterar el buzón, cursor inicial sin importar históricos, conservación de originales y respuestas en el mismo hilo. Incluye plantilla privada de configuración con envíos desactivados; verificación con el proveedor y prueba real pendientes.
+- Configurado el editor por correo con un buzón independiente de bandos; SMTP y dirección de salida heredan su cuenta IMAP para evitar duplicar datos. La selección de remitentes autorizados sigue siendo explícita.
+- Añadida verificación DKIM criptográfica local para recibir solicitudes sin depender de las cabeceras de autenticación del proveedor; valida contenido y campos críticos firmados y conserva el cursor ante errores temporales DNS.
+- Mejoradas las respuestas del editor con identidad y firma de JARVIS, instrucciones claras y CCO al propio buzón. La prueba de conversación confirma la respuesta recibida sin repetir la misma pregunta; los mensajes ya enviados se conservan.
+- Añadido un preparador de borradores editoriales con Codex: catálogo de campos permitidos, validación de sustituciones y detección de versiones desactualizadas. La demo conserva el borrador privado sin modificar la web; la conexión con correo, worktrees y Preview sigue pendiente.
+
+- Conectada la preparación manual de solicitudes de correo con Codex y worktrees propios desde `origin/main`: planes durables, aclaraciones en el hilo, reanudación, exclusión entre workers y rechazo de resultados obsoletos o cambios manuales. GitHub, Preview y publicación siguen pendientes.
+
+- Añadida la entrega manual de borradores por correo: validaciones del proyecto, commit y push reanudables, PR a `main` y verificación de CI/Preview por SHA. Las Previews protegidas pueden usar enlaces temporales privados; la aprobación solo se solicita tras comprobar acceso. Publicación y cron siguen pendientes.
+
+- Fijado el editor de correo a `gpt-6-luna` con razonamiento `medium`, configurable desde `.env`, sin cambiar automáticamente de modelo si hay un error.
+
+- Corregida la recepción de respuestas Outlook con referencias de hilo sin firmar: asociación mediante datos del cuerpo firmado o código de aprobación, sin confiar en cabeceras manipulables. Añadida una operación acotada para ocultar el aviso de revisión solo en portada.
+
+- Comprobada la primera entrega real hasta Preview; añadidas caché privada del enlace y reconciliación supervisada que conserva los avisos cancelados sin reenviarlos.
+
 ### 2026-12-06
 
 #### Added

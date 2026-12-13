@@ -16,6 +16,8 @@
     "sync-bandos": "bash scripts/sync-bandos-cron.sh",
     "discover-news": "bash scripts/run-news-discovery.sh",
     "discover-news:dry-run": "bash scripts/run-news-discovery.sh --dry-run",
+    "email-editor:simulate": "node --import tsx scripts/email-editor/simulate.ts",
+    "email-editor:mail-test": "node --import tsx scripts/email-editor/mail-cli.ts",
     "preview": "astro preview",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -27,15 +29,23 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "email-editor:edit-demo": "node --import tsx scripts/email-editor/editorial-demo.ts",
+    "email-editor:prepare": "node --import tsx scripts/email-editor/prepare-cli.ts",
+    "email-editor:deliver": "node --import tsx scripts/email-editor/deliver-cli.ts",
+    "email-editor:publish": "node --import tsx scripts/email-editor/publish-cli.ts",
+    "email-editor:worker": "node --import tsx scripts/email-editor/worker-cli.ts"
   },
   "dependencies": {
     "@types/leaflet": "1.9.20",
     "astro": "7.4.7",
     "convex": "1.46.0",
     "dotenv": "17.2.3",
+    "imapflow": "2.12.2",
     "leaflet": "1.9.4",
+    "mailauth": "8.2.1",
     "nodemailer": "10.1.4",
+    "postal-mime": "4.2.1",
     "sharp": "0.35.5",
     "three": "0.186.1"
   },
