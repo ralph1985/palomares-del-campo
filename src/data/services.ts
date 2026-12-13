@@ -42,6 +42,8 @@ export const services: ServiceRecord[] = [
       label: 'Ficha de TodoBares',
       url: 'https://www.todobares.com/bar/bar-los-arcos-palomares-del-campo/',
     },
+    address: 'C. Santo Cristo de la Paz, 9, Palomares del Campo',
+    hours: 'Según TodoBares: martes a domingo, 7:00–1:00; lunes cerrado.',
   },
   {
     id: 'pub-colins',
@@ -53,6 +55,7 @@ export const services: ServiceRecord[] = [
       label: 'Ficha de Restaurant Guru',
       url: 'https://es.restaurantguru.com/Pub-Colins-Palomares-del-Campo',
     },
+    address: 'C. los Ladrillos, 1, Palomares del Campo',
   },
   // TODO(AYTO)[SVC-04]: Resolver si el local Udaco anunciado en 2024 continúa abierto.
   {
