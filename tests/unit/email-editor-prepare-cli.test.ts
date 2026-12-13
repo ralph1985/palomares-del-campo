@@ -55,13 +55,22 @@ describe('manual editorial preparation CLI', () => {
     expect(result.stdout).not.toContain('editor@example.test');
     expect(await fs.readdir(path.join(temporary, 'state'))).toEqual(['state.json']);
   });
-  it('requires explicit preparation mode and valid arguments before any model or Git action', async () => {
-    for (const args of [[], ['--publish'], ['--request', 'fixture-1']]) {
-      await expect(run(args)).rejects.toMatchObject({ code: 1 });
-    }
-    await expect(run(['--request', '../private'], 'prepare')).rejects.toMatchObject({ code: 1 });
-    expect(await fs.readdir(path.join(temporary, 'state'))).toEqual([]);
+  it.each([
+    { label: 'missing action', args: [], mode: 'prepare', opensState: false },
+    { label: 'unsupported action', args: ['--publish'], mode: 'prepare', opensState: false },
+    { label: 'test mode', args: ['--request', 'fixture-1'], mode: 'mail-test', opensState: true },
+    {
+      label: 'unsafe identifier',
+      args: ['--request', '../private'],
+      mode: 'prepare',
+      opensState: true,
+    },
+  ])('rejects $label before any model or Git action', async ({ args, mode, opensState }) => {
+    await expect(run(args, mode)).rejects.toMatchObject({ code: 1 });
+    expect(await fs.readdir(temporary)).toEqual(opensState ? ['state'] : []);
+    if (opensState) expect(await fs.readdir(path.join(temporary, 'state'))).toEqual([]);
   });
+
   it('fails with a redacted diagnostic on an unknown request in a valid mailbox state', async () => {
     const store = await EditorStore.open(path.join(temporary, 'state'));
     const config = mailConfig();

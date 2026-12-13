@@ -39,16 +39,26 @@ describe('publication command boundary', () => {
     });
     expect(await fs.readdir(temporary)).toEqual([]);
   });
-  it('requires an explicit switch, preparation mode and a safe request identifier', async () => {
-    for (const [args, enabled, mode] of [
-      [['--request', 'known'], 'false', 'prepare'],
-      [['--request', 'known'], 'true', 'mail-test'],
-      [['--request', '../private'], 'true', 'prepare'],
-      [['--request', 'known'], 'invalid', 'prepare'],
-    ] as const)
-      await expect(run([...args], enabled, mode)).rejects.toMatchObject({ code: 1 });
+  it.each([
+    {
+      label: 'disabled publication',
+      args: ['--request', 'known'],
+      enabled: 'false',
+      mode: 'prepare',
+    },
+    { label: 'test mode', args: ['--request', 'known'], enabled: 'true', mode: 'mail-test' },
+    {
+      label: 'unsafe identifier',
+      args: ['--request', '../private'],
+      enabled: 'true',
+      mode: 'prepare',
+    },
+    { label: 'invalid switch', args: ['--request', 'known'], enabled: 'invalid', mode: 'prepare' },
+  ])('rejects $label before opening state or connecting', async ({ args, enabled, mode }) => {
+    await expect(run(args, enabled, mode)).rejects.toMatchObject({ code: 1 });
     expect(await fs.readdir(temporary)).toEqual([]);
   });
+
   it('reports an unknown request with no leaked secrets or claim that publication could not have happened', async () => {
     try {
       await run(['--request', 'unknown'], 'true');

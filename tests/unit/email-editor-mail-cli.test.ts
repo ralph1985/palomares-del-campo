@@ -33,32 +33,21 @@ describe('controlled mail CLI', () => {
     expect(await fs.readdir(temporary)).toEqual([]);
   });
 
-  it('requires an explicit action and test mode before any connection', async () => {
-    for (const args of [[], ['--publish'], ['--initialize', '--poll']]) {
-      await expect(
-        execFileAsync(
-          process.execPath,
-          ['--import', 'tsx', 'scripts/email-editor/mail-cli.ts', ...args],
-          {
-            env: {
-              ...process.env,
-              ...testMailEnvironment,
-              WEB_EDIT_MODE: 'disabled',
-              WEB_EDIT_STATE_DIR: path.join(temporary, 'state'),
-            },
-          },
-        ),
-      ).rejects.toMatchObject({ code: 1 });
-    }
+  it.each([
+    { label: 'missing action', args: [], mode: 'mail-test' },
+    { label: 'unsupported publication action', args: ['--publish'], mode: 'mail-test' },
+    { label: 'conflicting actions', args: ['--initialize', '--poll'], mode: 'mail-test' },
+    { label: 'disabled mode', args: ['--poll'], mode: 'disabled' },
+  ])('rejects $label before any connection', async ({ args, mode }) => {
     await expect(
       execFileAsync(
         process.execPath,
-        ['--import', 'tsx', 'scripts/email-editor/mail-cli.ts', '--poll'],
+        ['--import', 'tsx', 'scripts/email-editor/mail-cli.ts', ...args],
         {
           env: {
             ...process.env,
             ...testMailEnvironment,
-            WEB_EDIT_MODE: 'disabled',
+            WEB_EDIT_MODE: mode,
             WEB_EDIT_STATE_DIR: path.join(temporary, 'state'),
           },
         },
