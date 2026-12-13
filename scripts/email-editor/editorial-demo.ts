@@ -29,6 +29,11 @@ async function main(): Promise<void> {
     return readFile(location, 'utf8');
   };
   const sources: EditorialSources = {
+    'tests/e2e/services-directory.spec.ts': await read('tests/e2e/services-directory.spec.ts'),
+    'tests/unit/services.test.ts': await read('tests/unit/services.test.ts'),
+    'src/components/services/ServiceCard.astro': await read(
+      'src/components/services/ServiceCard.astro',
+    ),
     'src/data/home.ts': await read('src/data/home.ts'),
     'src/data/services.ts': await read('src/data/services.ts'),
     'src/data/site-footer.ts': await read('src/data/site-footer.ts'),
@@ -54,6 +59,11 @@ async function main(): Promise<void> {
     return;
   }
   const current: EditorialSources = {
+    'tests/e2e/services-directory.spec.ts': await read('tests/e2e/services-directory.spec.ts'),
+    'tests/unit/services.test.ts': await read('tests/unit/services.test.ts'),
+    'src/components/services/ServiceCard.astro': await read(
+      'src/components/services/ServiceCard.astro',
+    ),
     'src/data/home.ts': await read('src/data/home.ts'),
     'src/data/services.ts': await read('src/data/services.ts'),
     'src/data/site-footer.ts': await read('src/data/site-footer.ts'),

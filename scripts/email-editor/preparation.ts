@@ -96,7 +96,10 @@ export async function prepareEmailRequest(
     const input = request.messages.at(-1);
     if (!input) throw new Error('Missing input.');
     let preparation = state.preparations.find(
-      (item) => item.requestId === requestId && item.sourceMessageId === input.messageId,
+      (item) =>
+        item.requestId === requestId &&
+        item.sourceMessageId === input.messageId &&
+        item.status !== 'superseded',
     );
     if (preparation && !['planning', 'planned'].includes(preparation.status)) {
       return { preparationId: preparation.id, status: preparation.status };

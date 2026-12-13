@@ -120,14 +120,16 @@ export class GitEditorialWorkspace implements EditorialWorkspace {
 
   async sourcesAt(sha: string): Promise<EditorialSources> {
     v.sha(sha);
-    const [home, services, footer, layout] = await Promise.all(
-      editorialFiles.map((file) => this.git(['show', `${sha}:${file}`])),
-    );
+    const [home, services, footer, layout, serviceCard, serviceTests, serviceBrowserTests] =
+      await Promise.all(editorialFiles.map((file) => this.git(['show', `${sha}:${file}`])));
     if (
       home === undefined ||
       services === undefined ||
       footer === undefined ||
-      layout === undefined
+      layout === undefined ||
+      serviceCard === undefined ||
+      serviceTests === undefined ||
+      serviceBrowserTests === undefined
     )
       throw new Error('Missing editorial sources.');
     const sources = {
@@ -135,6 +137,9 @@ export class GitEditorialWorkspace implements EditorialWorkspace {
       'src/data/services.ts': services,
       'src/data/site-footer.ts': footer,
       'src/layouts/BaseLayout.astro': layout,
+      'src/components/services/ServiceCard.astro': serviceCard,
+      'tests/unit/services.test.ts': serviceTests,
+      'tests/e2e/services-directory.spec.ts': serviceBrowserTests,
     };
     editorialSnapshot(sources);
     return sources;

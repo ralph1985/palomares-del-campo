@@ -40,7 +40,7 @@ async function harness() {
     await fs.mkdir(path.dirname(path.join(repository, file)), { recursive: true });
     await fs.writeFile(path.join(repository, file), text);
   }
-  await git(['add', 'src']);
+  await git(['add', 'src', 'tests/unit/services.test.ts', 'tests/e2e/services-directory.spec.ts']);
   await git(['commit', '-m', 'test: initialize editorial fixtures']);
   const sha = await git(['rev-parse', 'HEAD']);
   const origin = path.join(temporary, 'origin.git');

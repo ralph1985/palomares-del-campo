@@ -14,8 +14,16 @@ import {
   planEditorialChange,
 } from '../../scripts/email-editor/editorial-planner.ts';
 import { readEditorialModelConfiguration } from '../../scripts/email-editor/editorial-model.ts';
+import {
+  serviceCardSource,
+  serviceTestSource,
+  serviceBrowserTestSource,
+} from '../fixtures/editorial-workspace.ts';
 
 const sources: EditorialSources = {
+  'src/components/services/ServiceCard.astro': serviceCardSource,
+  'tests/unit/services.test.ts': serviceTestSource,
+  'tests/e2e/services-directory.spec.ts': serviceBrowserTestSource,
   'src/layouts/BaseLayout.astro': '<html lang="es">\n    <MunicipalReviewNotice />\n</html>\n',
   'src/data/home.ts': `export const homeEditorialEntries = [{title: 'Pasear', eyebrow: 'Paisaje', description: 'Un paseo.', linkLabel: 'Ver paisaje', href: '/paisaje/', accent: 'landscape'}, {title: 'Jugar', href: '/juego/'}];`,
   'src/data/services.ts': `export const services = [{id: 'bar-test', name: 'Bar', summary: 'Estado sin verificar.', status: 'documentado-provisional', source: {url: 'https://example.test/'}}];`,

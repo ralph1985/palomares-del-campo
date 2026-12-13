@@ -45,9 +45,9 @@ export function parsePreparation(input: unknown): EditorialPreparation {
 export function assertPreparationRelationships(state: EditorState): void {
   v.unique(state.preparations.map((preparation) => preparation.id));
   v.unique(
-    state.preparations.map(
-      (preparation) => `${preparation.requestId}:${preparation.sourceMessageId}`,
-    ),
+    state.preparations
+      .filter((item) => item.status !== 'superseded')
+      .map((preparation) => `${preparation.requestId}:${preparation.sourceMessageId}`),
   );
   for (const preparation of state.preparations) {
     const request = state.requests.find((item) => item.id === preparation.requestId);

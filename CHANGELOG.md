@@ -8,6 +8,8 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 #### Added
 
+- Ampliado el editor de correo con una operación revisada para mostrar las direcciones de Los Arcos y Colin’s y el horario de Los Arcos atribuido a TodoBares, conservando sus fuentes y estados y retirando solo el rótulo de revisión de esas fichas. Permite retomar solicitudes bloqueadas tras la ampliación sin perder decisiones ni originales.
+
 - Añadido un publicador manual reanudable para las ediciones aprobadas por correo: guarda respaldo e intención antes de fusionar con protecciones, reconcilia respuestas inciertas sin repetir la fusión, verifica el commit de producción y su dominio, encola la confirmación y abre la PR interna de retorno a `develop`. Desactivado por defecto; no instala cron ni envía SMTP. Incluye pruebas de fallos y concurrencia con APIs simuladas.
 
 #### Fixed

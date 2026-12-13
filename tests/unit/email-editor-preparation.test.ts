@@ -8,11 +8,17 @@ import {
   type EditorialWorkspace,
 } from '../../scripts/email-editor/preparation.ts';
 import { EditorStore } from '../../scripts/email-editor/store.ts';
-import { getRequest, update } from '../../scripts/email-editor/core.ts';
+import { getRequest, transition, update } from '../../scripts/email-editor/core.ts';
+import { reopenBlockedPreparation } from '../../scripts/email-editor/preparation-recovery.ts';
 import { receiveMessage } from '../../scripts/email-editor/inbox.ts';
 import { parseState } from '../../scripts/email-editor/schema.ts';
 import { parsePreparation } from '../../scripts/email-editor/preparation-schema.ts';
-import { queueRequest, startEditing, markChecking } from '../../scripts/email-editor/workflow.ts';
+import {
+  blockRequest,
+  queueRequest,
+  startEditing,
+  markChecking,
+} from '../../scripts/email-editor/workflow.ts';
 import { simulationPolicy, simulatedMessage } from '../../scripts/email-editor/simulation.ts';
 import { testContext, received, reply, requestId } from '../fixtures/email-editor.ts';
 import { editorialSources, editorialDecision } from '../fixtures/editorial-workspace.ts';
@@ -44,6 +50,79 @@ async function harness(decision: EditorialDecision = editorialDecision) {
 }
 
 describe('durable email editorial preparation', () => {
+  it('reopens an operator-reviewed scope extension without deleting the old decision or fabricating an input', async () => {
+    const h = await harness({
+      action: 'clarify',
+      message: 'Fuera del alcance actual.',
+      changes: [],
+    });
+    await h.run();
+    await h.store.transact((s) =>
+      blockRequest(
+        update(s, (draft) =>
+          transition(getRequest(draft, h.id), 'received', 'operator-reviewed', h.context),
+        ),
+        h.id,
+        'editorial-out-of-scope',
+        simulationPolicy,
+        h.context,
+      ),
+    );
+    const before = await h.store.read();
+    await h.store.transact((s) => reopenBlockedPreparation(s, h.id, simulationPolicy, h.context));
+    h.planner.mockResolvedValueOnce(editorialDecision);
+    expect((await h.run()).status).toBe('prepared');
+    const next = await h.store.read();
+    expect(next.preparations).toHaveLength(2);
+    expect(next.preparations[0]?.status).toBe('superseded');
+    expect(next.preparations[0]?.decision).toEqual(before.preparations[0]?.decision);
+    expect(next.requests[0]?.messages).toEqual(before.requests[0]?.messages);
+  });
+  it('refuses to reopen preparations that already wrote a worktree', async () => {
+    const h = await harness();
+    await h.run();
+    const blocked = await h.store.transact((s) =>
+      blockRequest(s, h.id, 'editorial-out-of-scope', simulationPolicy, h.context),
+    );
+    expect(() => reopenBlockedPreparation(blocked, h.id, simulationPolicy, h.context)).toThrow(
+      'safely',
+    );
+  });
+  it('archives a failed validation without remote effects and keeps its preparation for inspection', async () => {
+    const h = await harness();
+    await h.run();
+    const s = await h.store.transact((current) => {
+      const withFailure = update(current, (draft) => {
+        const p = draft.preparations[0];
+        if (!p) throw new Error('Missing fixture.');
+        draft.deliveries.push({
+          preparationId: p.id,
+          phase: 'failed',
+          treeSha: null,
+          headSha: null,
+          pullRequest: null,
+          problemNotified: false,
+        });
+      });
+      return blockRequest(
+        withFailure,
+        h.id,
+        'editorial-delivery-failed',
+        simulationPolicy,
+        h.context,
+      );
+    });
+    const reopened = reopenBlockedPreparation(s, h.id, simulationPolicy, h.context);
+    expect(reopened.preparations[0]?.status).toBe('superseded');
+    expect(reopened.deliveries[0]?.phase).toBe('superseded');
+    expect(reopened.requests[0]?.status).toBe('received');
+    const unsafe = structuredClone(s);
+    const d = unsafe.deliveries[0];
+    if (d) d.headSha = 'a'.repeat(40);
+    expect(() => reopenBlockedPreparation(unsafe, h.id, simulationPolicy, h.context)).toThrow(
+      'safely',
+    );
+  });
   it('defers a busy shared Git lock and retries a recorded plan without asking Codex twice', async () => {
     const h = await harness();
     h.workspace.main.mockRejectedValueOnce(new SharedWorktreeBusyError());

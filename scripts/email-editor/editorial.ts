@@ -2,6 +2,13 @@ import { createHash } from 'node:crypto';
 import ts from 'typescript';
 import { address, unique } from './validation.ts';
 import { parseEditorialDecision, type EditorialDecision } from './editorial-decision.ts';
+import {
+  serviceDetailFields,
+  showReviewedServiceDetails,
+  serviceCardFile,
+  serviceTestFile,
+  serviceBrowserTestFile,
+} from './editorial-service-details.ts';
 export {
   parseEditorialDecision,
   type EditorialDecision,
@@ -13,10 +20,13 @@ export const editorialFiles = [
   'src/data/services.ts',
   'src/data/site-footer.ts',
   'src/layouts/BaseLayout.astro',
+  serviceCardFile,
+  serviceTestFile,
+  serviceBrowserTestFile,
 ] as const;
 export type EditorialFile = (typeof editorialFiles)[number];
 export type EditorialSources = Record<EditorialFile, string>;
-type FieldKind = 'text' | 'link' | 'email' | 'phone' | 'visibility';
+type FieldKind = 'text' | 'link' | 'email' | 'phone' | 'visibility' | 'service-details';
 const visibleNotice = '<MunicipalReviewNotice />';
 const hiddenHomeNotice = "{Astro.url.pathname !== '/' && <MunicipalReviewNotice />}";
 export interface EditorialField {
@@ -53,6 +63,8 @@ function properties(node: ts.ObjectLiteralExpression): Map<string, ts.Expression
 function locate(sources: EditorialSources): LocatedField[] {
   const fields: LocatedField[] = [];
   for (const file of editorialFiles) {
+    if (file === serviceCardFile || file === serviceTestFile || file === serviceBrowserTestFile)
+      continue;
     if (file === 'src/layouts/BaseLayout.astro') {
       const text = sources[file];
       if (text.split(visibleNotice).length !== 2)
@@ -159,6 +171,7 @@ function locate(sources: EditorialSources): LocatedField[] {
 
 export function editorialSnapshot(sources: EditorialSources): EditorialSnapshot {
   const fields = locate(sources).map(({ id, label, value, kind }) => ({ id, label, value, kind }));
+  fields.push(...serviceDetailFields(sources));
   const digest = createHash('sha256')
     .update(JSON.stringify(editorialFiles.map((file) => [file, sources[file]])))
     .digest('hex');
@@ -201,8 +214,22 @@ export function prepareEditorialDraft(
   if (editorialSnapshot(current).digest !== snapshot.digest)
     throw new Error('Stale editorial snapshot.');
   const fields = locate(current);
+  const serviceOperations: string[] = [];
   const edits: { file: EditorialFile; start: number; end: number; text: string }[] = [];
   for (const change of decision.changes) {
+    const special = snapshot.fields.find(
+      (field) => field.id === change.fieldId && field.kind === 'service-details',
+    );
+    if (special) {
+      if (
+        special.value !== change.expectedValue ||
+        special.value === 'shown' ||
+        change.newValue !== 'shown'
+      )
+        throw new Error('Invalid reviewed service operation.');
+      serviceOperations.push(special.id);
+      continue;
+    }
     const field = fields.find((candidate) => candidate.id === change.fieldId);
     if (!field || field.value !== change.expectedValue || field.value === change.newValue) {
       throw new Error('Unknown, stale or unchanged editorial field.');
@@ -264,15 +291,22 @@ export function prepareEditorialDraft(
       text: JSON.stringify(change.newValue),
     });
   }
-  const sources = { ...current };
+  let sources = { ...current };
   for (const edit of edits.sort((a, b) => b.start - a.start)) {
     sources[edit.file] =
       sources[edit.file].slice(0, edit.start) + edit.text + sources[edit.file].slice(edit.end);
   }
+  sources = showReviewedServiceDetails(sources, serviceOperations);
   const after = editorialSnapshot(sources);
   for (const field of after.fields) {
     const intended = decision.changes.find((change) => change.fieldId === field.id)?.newValue;
-    const before = fields.find((candidate) => candidate.id === field.id)?.value;
+    const before = snapshot.fields.find((candidate) => candidate.id === field.id)?.value;
+    if (
+      before === undefined &&
+      field.id.endsWith('.address') &&
+      serviceOperations.includes(field.id.replace(/\.address$/, '.sourceDetails'))
+    )
+      continue;
     if (field.value !== (intended ?? before)) throw new Error('Unexpected editorial mutation.');
   }
   return {
