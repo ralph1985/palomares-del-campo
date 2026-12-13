@@ -114,6 +114,30 @@ export class EditorStore {
     return this.withLock('editing-session.lock', run);
   }
 
+  /** Immutable private snapshot, without credentials, before consuming a publication approval. */
+  async backup(): Promise<void> {
+    await this.withLock('writer.lock', async () => {
+      const state = await this.read();
+      const handle = await fs.open(
+        path.join(this.directory, `before-publication-${randomUUID()}.json`),
+        constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
+        0o600,
+      );
+      try {
+        await handle.writeFile(JSON.stringify(state));
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      const directory = await fs.open(this.directory, constants.O_RDONLY | constants.O_DIRECTORY);
+      try {
+        await directory.sync();
+      } finally {
+        await directory.close();
+      }
+    });
+  }
+
   async saveSource(source: Uint8Array): Promise<string> {
     if (source.byteLength > maximumMailBytes)
       throw new Error('Message source exceeds the size limit.');

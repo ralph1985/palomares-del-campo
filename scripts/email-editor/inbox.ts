@@ -137,7 +137,10 @@ export function receiveMessage(
       if (request && request.participant !== sender) {
         // A known thread belonging to someone else must not become a new request.
       } else if (
-        request?.status === 'published' ||
+        (request &&
+          ['publishing', 'published'].includes(request.status) &&
+          message.newText?.trim() &&
+          !/^APROBAR\b/.test(message.newText.trim())) ||
         (!request &&
           (message.subject.startsWith('[WEB PALOMARES]') ||
             (message.threadRequestId === null &&

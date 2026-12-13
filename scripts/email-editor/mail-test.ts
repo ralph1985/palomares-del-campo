@@ -13,6 +13,7 @@ import * as v from './validation.ts';
 import { testQuestionMessage, testReplyMessage } from './messages.ts';
 
 export interface MailTestReport {
+  caughtUp: boolean;
   initialized: boolean;
   inspected: number;
   admitted: number;
@@ -68,6 +69,7 @@ export async function runMailTest(
 ): Promise<MailTestReport> {
   return store.mailSession(async () => {
     const report: MailTestReport = {
+      caughtUp: false,
       initialized: false,
       inspected: 0,
       admitted: 0,
@@ -126,6 +128,7 @@ export async function runMailTest(
           });
         });
         report.initialized = true;
+        report.caughtUp = true;
         return report;
       }
       const cursor = state.mailbox;
@@ -137,6 +140,7 @@ export async function runMailTest(
         throw new MailTestError('UIDNEXT retrocedió: revisa el estado del buzón.');
       state = await store.transact(recoverInterruptedDeliveries);
       const upperUid = Math.min(mailbox.uidNext - 1, cursor.lastUid + 250);
+      report.caughtUp = upperUid === mailbox.uidNext - 1;
       if (upperUid > cursor.lastUid) {
         const messages = await inbox.headers(cursor.lastUid + 1, upperUid);
         if (messages.length > 250) throw new Error('IMAP header batch exceeded the range limit.');

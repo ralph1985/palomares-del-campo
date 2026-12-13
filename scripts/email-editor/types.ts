@@ -95,6 +95,20 @@ export interface EditorState {
   mailbox: MailboxCursor | null;
   preparations: EditorialPreparation[];
   deliveries: EditorialDelivery[];
+  publications: EditorialPublication[];
+}
+
+export interface EditorialPublication {
+  requestId: string;
+  preparationId: string;
+  review: Review;
+  treeSha: string;
+  phase: 'merging' | 'waiting_production' | 'backport' | 'complete' | 'blocked';
+  mergeSha: string | null;
+  deploymentId: string | null;
+  startedAt: string;
+  problemNotified: boolean;
+  backportUrl: string | null;
 }
 
 export interface EditorialDelivery {
@@ -158,6 +172,7 @@ export interface PublicationObservation {
 }
 
 export const emptyState = (): EditorState => ({
+  publications: [],
   schemaVersion: 1,
   revision: 0,
   requests: [],

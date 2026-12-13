@@ -3,6 +3,7 @@ import { deliveryStatuses, requestStatuses } from './types.ts';
 import * as v from './validation.ts';
 import { assertPreparationRelationships, parsePreparation } from './preparation-schema.ts';
 import { assertDeliveryRelationships, parseDelivery } from './delivery-schema.ts';
+import { assertPublicationRelationships, parsePublication } from './publication-schema.ts';
 
 export function parsePolicy(value: unknown): EditorPolicy {
   const item = v.record(value);
@@ -51,7 +52,7 @@ export function parseIncomingMessage(value: unknown): IncomingMessage {
   return message;
 }
 
-function parseReview(value: unknown): Review {
+export function parseReview(value: unknown): Review {
   const item = v.record(value);
   return {
     version: v.integer(item.version, 1),
@@ -105,6 +106,8 @@ export function parseState(value: unknown): EditorState {
   const state: EditorState = {
     schemaVersion: 1,
     revision: v.integer(item.revision),
+    publications:
+      item.publications === undefined ? [] : v.list(item.publications, parsePublication),
     deliveries: item.deliveries === undefined ? [] : v.list(item.deliveries, parseDelivery),
     preparations:
       item.preparations === undefined ? [] : v.list(item.preparations, parsePreparation),
@@ -149,6 +152,7 @@ export function parseState(value: unknown): EditorState {
   assertRelationships(state);
   assertPreparationRelationships(state);
   assertDeliveryRelationships(state);
+  assertPublicationRelationships(state);
   return state;
 }
 

@@ -129,7 +129,7 @@ export function offerPreview(
   });
 }
 
-/** Consumes approval locally; a future adapter still needs atomic remote merge guards. */
+/** Consumes approval locally; the publisher must also enforce remote merge guards. */
 export function authorizePublication(
   state: EditorState,
   id: string,
@@ -175,6 +175,7 @@ export function markPublished(
     headSha: string;
     mergeSha: string;
     productionSha: string;
+    deploymentId?: string;
     ready: boolean;
     url: string;
   },
@@ -198,6 +199,12 @@ export function markPublished(
       productionSha: evidence.productionSha,
       url: evidence.url,
     };
+    for (const attempt of draft.publications)
+      if (attempt.requestId === id && attempt.phase === 'waiting_production') {
+        if (attempt.mergeSha !== evidence.mergeSha) throw new Error('Publication merge differs.');
+        attempt.deploymentId = v.matching(evidence.deploymentId, /^dpl_[a-zA-Z0-9]+$/);
+        attempt.phase = 'backport';
+      }
     transition(request, 'published', 'production-verified', context);
     enqueue(draft, request, publishedMessage(evidence.url), context);
   });
@@ -223,6 +230,9 @@ export function blockRequest(
       'awaiting_approval',
       'publishing',
     ]);
+    for (const attempt of draft.publications)
+      if (attempt.requestId === id && !['complete', 'blocked'].includes(attempt.phase))
+        attempt.phase = 'blocked';
     invalidateReview(request);
     transition(request, 'blocked', safeReason, context);
     enqueue(draft, request, blockedMessage, context);

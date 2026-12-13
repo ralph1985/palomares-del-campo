@@ -6,6 +6,10 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 ### 2026-12-13
 
+#### Added
+
+- Añadido un publicador manual reanudable para las ediciones aprobadas por correo: guarda respaldo e intención antes de fusionar con protecciones, reconcilia respuestas inciertas sin repetir la fusión, verifica el commit de producción y su dominio, encola la confirmación y abre la PR interna de retorno a `develop`. Desactivado por defecto; no instala cron ni envía SMTP. Incluye pruebas de fallos y concurrencia con APIs simuladas.
+
 #### Fixed
 
 - Admitida la aprobación escrita antes de una conversación citada por Outlook, conservando la verificación de firma y código; añadida reconciliación supervisada de mensajes ya recibidos y respuestas de publicación sin avisos contradictorios.

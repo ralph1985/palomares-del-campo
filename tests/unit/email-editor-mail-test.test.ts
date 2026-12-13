@@ -335,7 +335,7 @@ describe('controlled IMAP/SMTP test cycle', () => {
     const h = await harness();
     await h.run('initialize');
     h.mailbox.uidNext = 1_000;
-    await h.run();
+    expect((await h.run()).caughtUp).toBe(false);
     expect(h.inbox.headers).toHaveBeenCalledWith(11, 260);
     expect((await h.store.read()).mailbox?.lastUid).toBe(260);
     h.inbox.headers.mockResolvedValueOnce([{ uid: 2, size: 1, headers: Buffer.alloc(0) }]);
