@@ -112,6 +112,7 @@ export interface WorkerJob {
 }
 
 export interface EditorialPublication {
+  worktreeCleanup?: 'pending' | 'removing' | 'removed' | 'retained';
   requestId: string;
   preparationId: string;
   review: Review;

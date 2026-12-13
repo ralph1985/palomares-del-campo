@@ -6,6 +6,16 @@ import * as v from './validation.ts';
 export function parsePublication(input: unknown): EditorialPublication {
   const item = v.record(input);
   const result: EditorialPublication = {
+    ...(item.worktreeCleanup === undefined
+      ? {}
+      : {
+          worktreeCleanup: v.choice(item.worktreeCleanup, [
+            'pending',
+            'removing',
+            'removed',
+            'retained',
+          ]),
+        }),
     requestId: v.identifier(item.requestId),
     preparationId: v.identifier(item.preparationId),
     review: parseReview(item.review),
@@ -26,6 +36,9 @@ export function parsePublication(input: unknown): EditorialPublication {
     ),
   };
   if (
+    (result.worktreeCleanup !== undefined &&
+      result.worktreeCleanup !== 'pending' &&
+      result.phase !== 'complete') ||
     !Number.isFinite(Date.parse(result.startedAt)) ||
     !result.review.approvedBy ||
     !result.review.consumed ||
