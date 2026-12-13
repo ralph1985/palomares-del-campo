@@ -22,8 +22,8 @@ importers:
         specifier: 7.4.7
         version: 7.4.7(@types/node@24.19.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
       convex:
-        specifier: 1.46.0
-        version: 1.46.0
+        specifier: 1.48.0
+        version: 1.48.0
       dotenv:
         specifier: 17.2.3
         version: 17.2.3
@@ -69,7 +69,7 @@ importers:
         version: 5.0.3(vitest@5.0.3)
       convex-test:
         specifier: 0.0.62
-        version: 0.0.62(convex@1.46.0)
+        version: 0.0.62(convex@1.48.0)
       eslint:
         specifier: 10.12.0
         version: 10.12.0
@@ -1530,8 +1530,8 @@ packages:
     peerDependencies:
       convex: ^1.43.0
 
-  convex@1.46.0:
-    resolution: {integrity: sha512-dhBwDQTZDOhi5SUGAX17EWNehCdNq6/UFrSL0eLZuGfMkdsQbCVWVRZCzbZ5CF+/pgvoGxtApbEoTSipqL4JTw==}
+  convex@1.48.0:
+    resolution: {integrity: sha512-M9jEgTvCN8ziP/VgQQUH+j0ijM7g+NmQd8tFlvETK8/HMC/aaqHZwcu4hBO30X5DV2VIyYK4mOoLQGIb1766ew==}
     engines: {node: '>=20.0.0', npm: '>=7.0.0'}
     hasBin: true
     peerDependencies:
@@ -4107,11 +4107,11 @@ snapshots:
 
   common-ancestor-path@2.0.0: {}
 
-  convex-test@0.0.62(convex@1.46.0):
+  convex-test@0.0.62(convex@1.48.0):
     dependencies:
-      convex: 1.46.0
+      convex: 1.48.0
 
-  convex@1.46.0:
+  convex@1.48.0:
     dependencies:
       esbuild: 0.27.0
       prettier: 3.9.10
