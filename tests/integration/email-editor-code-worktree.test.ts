@@ -337,6 +337,8 @@ describe('validation namespace', () => {
     );
     expect(invocation.args).toContain('--unshare-net');
     expect(invocation.args).toContain('--unshare-pid');
+    expect(invocation.args).toContain(path.join(h.repository, 'node_modules/.astro'));
+    expect(invocation.args).toContain(path.join(h.repository, 'node_modules/.vite'));
     expect(invocation.args).not.toContain(h.home);
     expect(invocation.environment).not.toHaveProperty('WEB_EDIT_IMAP_PASSWORD');
     expect(invocation.args.at(-1)).toBe('test:coverage');
@@ -368,10 +370,12 @@ describe('validation namespace', () => {
     const state = path.join(temporary, 'state');
     for (const dir of [tree, scratch, state]) await fs.mkdir(dir, { mode: 0o700 });
     await fs.writeFile(path.join(tree, '.git'), 'fixture');
+    await fs.mkdir(path.join(tree, 'src'));
+    await fs.writeFile(path.join(tree, 'src', 'fixture.txt'), 'protected');
     await fs.mkdir(path.join(tree, 'node_modules'));
     const outside = path.join(temporary, 'outside-secret');
     await fs.writeFile(outside, 'must-not-appear');
-    const code = `const fs=require('node:fs'),http=require('node:http');let denied=false;try{fs.readFileSync(${JSON.stringify(outside)})}catch{denied=true}if(!denied)process.exit(2);const s=http.createServer((q,r)=>r.end('ok'));s.listen(0,'127.0.0.1',async()=>{const r=await fetch('http://127.0.0.1:'+s.address().port);if(await r.text()!=='ok')process.exit(3);s.close();console.log('isolated files and loopback verified')});`;
+    const code = `const fs=require('node:fs'),http=require('node:http');let denied=false;try{fs.readFileSync(${JSON.stringify(outside)})}catch{denied=true}if(!denied)process.exit(2);let sealed=false;try{fs.writeFileSync('src/fixture.txt','changed')}catch{sealed=true}if(!sealed)process.exit(4);fs.rmSync('coverage',{recursive:true});fs.mkdirSync('coverage');fs.writeFileSync('coverage/result.txt','ok');const s=http.createServer((q,r)=>r.end('ok'));s.listen(0,'127.0.0.1',async()=>{const r=await fetch('http://127.0.0.1:'+s.address().port);if(await r.text()!=='ok')process.exit(3);s.close();console.log('isolated files and loopback verified')});`;
     await runIsolatedValidation(tree, scratch, state, 'node', ['-e', code], {
       PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`,
       HOME: process.env.HOME,

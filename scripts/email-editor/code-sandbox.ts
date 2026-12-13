@@ -123,15 +123,21 @@ export async function isolatedValidationArguments(
   // pnpm is a Node package; mount its public runtime, never the user's home or package-manager auth.
   await mount(path.basename(binary) === 'pnpm.cjs' ? path.dirname(path.dirname(binary)) : binary);
   await mount(path.join(os.homedir(), '.cache', 'ms-playwright'));
-  await mount(tree);
-  for (const name of [
-    '.astro',
-    'dist',
-    'coverage',
-    'test-results',
-    'playwright-report',
-    'node_modules/.vite',
-  ]) {
+  const outputs = ['.astro', 'dist', 'coverage', 'test-results', 'playwright-report'];
+  // Tools remove and recreate output roots. Seal every input, keeping their parent writable.
+  await mount(tree, tree, true);
+  for (const name of await fs.readdir(tree)) {
+    if (name === '.git' || outputs.includes(name)) continue;
+    const input = path.join(tree, name);
+    if ((await fs.realpath(input)) !== input) throw new Error('Unsafe validation input.');
+    await mount(input);
+  }
+  for (const name of outputs) {
+    const directory = path.join(tree, name);
+    await fs.mkdir(directory, { recursive: true });
+    if ((await fs.realpath(directory)) !== directory) throw new Error('Unsafe validation output.');
+  }
+  for (const name of ['node_modules/.vite', 'node_modules/.vite-temp', 'node_modules/.astro']) {
     const directory = path.join(tree, name);
     await fs.mkdir(directory, { recursive: true });
     if ((await fs.realpath(directory)) !== directory) throw new Error('Unsafe validation output.');
