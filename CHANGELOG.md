@@ -4,19 +4,27 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 ## [Unreleased]
 
+Sin cambios pendientes de integrar en `main`.
+
+## Historial integrado en `main` — fechas de commit, no de release
+
+### 2026-12-14
+
+#### Security
+
 - Seguridad: actualizado Convex a 1.48.0 y fijado `css-what` 8.1.0 para los consumidores que aún declaran 7.x (SVGO y css-select). Corrige el aviso de DNS rebinding en desarrollo local anónimo y los tres avisos de procesamiento de selectores CSS.
 
 - Seguridad: actualizados ESLint a 10.15.0, TypeScript ESLint a 8.73.0 y sus dependencias minimatch/cross-spawn para corregir otros cinco avisos del entorno de desarrollo, incluido uno crítico en Windows.
+
+### 2026-12-13
+
+#### Added
 
 - El editor de correo retira automáticamente el worktree de las nuevas publicaciones aprobadas y verificadas en producción. Conserva ramas e historial; si detecta cambios locales, archivos ignorados ajenos o una identidad distinta, mantiene el worktree y avisa al responsable.
 
 - El editor de correo puede preparar cambios reales de código y presentación con Codex, incluyendo componentes, CSS e imágenes existentes. Sustituye el catálogo cerrado para peticiones nuevas y conserva los intentos anteriores. Añade permisos de archivos restringidos, pruebas aisladas y un manifiesto verificable del diff antes de ofrecer la Preview.
 
 - Conectado el editor de correo a un ciclo programado con runtime fijado, consulta independiente del buzón, remitentes autorizados, aprobación por versión, exclusión, reintentos limitados y respaldos privados. Conserva el estado previo y cancela respuestas obsoletas antes de SMTP. Corregida la interpretación del enlace privado de Vercel y la reutilización comprobada de accesos conservados.
-
-### 2026-12-13
-
-#### Added
 
 - Ampliado el editor de correo con una operación revisada para mostrar las direcciones de Los Arcos y Colin’s y el horario de Los Arcos atribuido a TodoBares, conservando sus fuentes y estados y retirando solo el rótulo de revisión de esas fichas. Permite retomar solicitudes bloqueadas tras la ampliación sin perder decisiones ni originales.
 
@@ -213,8 +221,6 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 #### Added
 
 - Favicon basado en el escudo de Palomares del Campo.
-
-## Historial integrado en `main` — fechas de commit, no de release
 
 ### 2026-10-17
 

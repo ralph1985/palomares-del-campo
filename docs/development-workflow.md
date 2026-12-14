@@ -18,9 +18,9 @@ Este proyecto mantiene `develop` como integración y Preview persistente, y `mai
 ## Promoción a producción
 
 1. Cuando haya un conjunto coherente listo, abre una PR de `develop` a `main`; mantén el diff de lanzamiento manejable.
-2. Actualiza `CHANGELOG.md` dentro de `Unreleased` con los cambios relevantes que incluye la PR.
+2. Revisa `CHANGELOG.md`: `Unreleased` debe identificar los cambios relevantes que incluye la PR y cualquier cambio que todavía no se vaya a promover.
 3. Espera a que `Verify` pase y revisa el diff y el Preview. La protección de `main` requiere PR y el check `Verify`; el número de aprobaciones obligatorias es cero, así que la autorización de fusión debe venir del responsable del proyecto.
-4. Fusiona solo con autorización explícita. Después, verifica que el deployment de producción de Vercel corresponde al commit fusionado.
+4. Fusiona solo con autorización explícita. Después, verifica que el deployment de producción de Vercel corresponde al commit fusionado y cierra la clasificación del changelog: las entradas integradas pasan al histórico de `main`, con fechas de commit comprobadas; solo las pendientes permanecen en `Unreleased`. Esta comprobación también se aplica a los arreglos y automatizaciones que llegan directamente a `main`.
 5. Si un arreglo urgente se hace mediante una PR separada a `main`, intégralo después también en `develop` mediante PR.
 
 ## Excepción diseñada: peticiones por correo
@@ -34,6 +34,7 @@ El workflow `CI` ejecuta el check `Verify` en pushes a `develop` y `main`, y en 
 ## Versiones e historial
 
 - `CHANGELOG.md` empieza en `Unreleased`; no se reconstruyen versiones o releases que nunca se etiquetaron.
+- Si no hay entradas pendientes, `Unreleased` lo indica expresamente. Retira ese marcador al añadir la primera entrada nueva. Conservar una sección en `Unreleased` no significa que falte una etiqueta SemVer: depende de si su código ya está integrado en `main`.
 - No se incrementa `package.json` por cada despliegue del sitio. El SHA identifica exactamente cada build.
 - Crear una etiqueta SemVer y un GitHub Release solo cuando se decida publicar un hito con versión. Si se adopta SemVer, usar `MAJOR.MINOR.PATCH` conforme a los cambios incompatibles, funcionalidad compatible y correcciones.
 - La Preview de `develop` y sus datos siguen siendo de prueba; no usarla como si fuese producción.
