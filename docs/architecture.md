@@ -38,13 +38,15 @@ Las versiones son las declaradas en `package.json`; las dependencias están fija
 - **CSS nativo** con estilos scoped de Astro y tokens compartidos.
 - **Leaflet 1.9.4** y `@types/leaflet` 1.9.20 para los mapas.
 - **Three.js 0.186.1** y `@types/three` 0.186.0 para las escenas decorativas.
-- **Convex 1.46.0** para el estado remoto del juego.
+- **Convex 1.48.0** para el estado remoto del juego.
 - **`@astrojs/sitemap` 3.7.4** para el sitemap estático.
 - **Vitest 5.0.3** para pruebas unitarias y de integración.
 - **Playwright 1.64.0** para pruebas E2E en Chromium.
-- **ESLint 10.12.0**, `eslint-plugin-astro` 3.2.1 y **Prettier 3.9.10** para calidad y formato.
+- **ESLint 10.15.0**, TypeScript ESLint 8.73.0, `eslint-plugin-astro` 3.2.1 y **Prettier 3.9.10** para calidad y formato.
 - **`dotenv` 17.2.3** y **Nodemailer 10.0.10** para la notificación SMTP del sincronizador de bandos.
 - **pnpm 10.25.0**, declarado en `packageManager`.
+
+El override `css-what@^7.0.0` fija 8.1.0 para corregir sus avisos de seguridad mientras SVGO y css-select siguen declarando 7.x. La versión corregida usa ESM; se comprueba su compatibilidad con los consumidores actuales y el build bajo Node 22. Revisar la necesidad de este override cuando los consumidores incorporen la corrección.
 
 ### Principios que sí aplica el código
 

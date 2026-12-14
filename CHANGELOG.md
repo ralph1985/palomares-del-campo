@@ -4,6 +4,10 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 ## [Unreleased]
 
+- Seguridad: actualizado Convex a 1.48.0 y fijado `css-what` 8.1.0 para los consumidores que aún declaran 7.x (SVGO y css-select). Corrige el aviso de DNS rebinding en desarrollo local anónimo y los tres avisos de procesamiento de selectores CSS.
+
+- Seguridad: actualizados ESLint a 10.15.0, TypeScript ESLint a 8.73.0 y sus dependencias minimatch/cross-spawn para corregir otros cinco avisos del entorno de desarrollo, incluido uno crítico en Windows.
+
 - El editor de correo retira automáticamente el worktree de las nuevas publicaciones aprobadas y verificadas en producción. Conserva ramas e historial; si detecta cambios locales, archivos ignorados ajenos o una identidad distinta, mantiene el worktree y avisa al responsable.
 
 - El editor de correo puede preparar cambios reales de código y presentación con Codex, incluyendo componentes, CSS e imágenes existentes. Sustituye el catálogo cerrado para peticiones nuevas y conserva los intentos anteriores. Añade permisos de archivos restringidos, pruebas aisladas y un manifiesto verificable del diff antes de ofrecer la Preview.
