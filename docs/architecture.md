@@ -42,7 +42,7 @@ Las versiones son las declaradas en `package.json`; las dependencias están fija
 - **`@astrojs/sitemap` 3.7.4** para el sitemap estático.
 - **Vitest 5.0.3** para pruebas unitarias y de integración.
 - **Playwright 1.64.0** para pruebas E2E en Chromium.
-- **ESLint 10.12.0**, `eslint-plugin-astro` 3.2.1 y **Prettier 3.9.10** para calidad y formato.
+- **ESLint 10.15.0**, TypeScript ESLint 8.73.0, `eslint-plugin-astro` 3.2.1 y **Prettier 3.9.10** para calidad y formato.
 - **`dotenv` 17.2.3** y **Nodemailer 10.0.10** para la notificación SMTP del sincronizador de bandos.
 - **pnpm 10.25.0**, declarado en `packageManager`.
 
