@@ -57,6 +57,10 @@ describe('Codex fallback for Bandomovil agenda classification', () => {
     const args = buildAgendaCodexArguments('/repo', '/repo/schema.json');
 
     expect(args).toContain('read-only');
+    expect(args).toContain('--model');
+    expect(args).toContain('gpt-6-luna');
+    expect(args).toContain('--config');
+    expect(args).toContain('model_reasoning_effort=medium');
     expect(args).toContain('--output-schema');
     expect(args).toContain('/repo/schema.json');
     expect(args).not.toContain('--search');

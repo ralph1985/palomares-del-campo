@@ -4,7 +4,9 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 ## [Unreleased]
 
-Sin cambios pendientes de integrar en `main`.
+#### Security
+
+- Fijado `semver` en 7.8.6 para corregir la vulnerabilidad GHSA-rfgr-cjwv-66j6 en la dependencia transitiva de `sharp`.
 
 ## Historial integrado en `main` — fechas de commit, no de release
 
