@@ -8,9 +8,7 @@ test.describe('home information architecture', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
       'Palomares del Campo.',
     );
-    await expect(
-      page.getByText('Lo que pasa, lo que necesitas y las historias de Palomares.'),
-    ).toBeVisible();
+    await expect(page.getByText('Actualidad, servicios e historias de Palomares.')).toBeVisible();
     await expect(page.getByRole('img', { name: /Fachada de la iglesia/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /Fotografía: portal municipal/ })).toHaveAttribute(
       'href',
