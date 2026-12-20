@@ -8,6 +8,10 @@ Este archivo adopta las convenciones principales de [Keep a Changelog 2.0](https
 
 - Fijado `semver` en 7.8.6 para corregir la vulnerabilidad GHSA-rfgr-cjwv-66j6 en la dependencia transitiva de `sharp`.
 
+#### Changed
+
+- La sincronización automática de bandos conserva sus worktrees de diagnóstico en almacenamiento persistente configurable y reutiliza las dependencias del checkout del cron cuando coinciden. El hook de precommit elimina variables Git heredadas al ejecutar pruebas con repositorios temporales.
+
 ## Historial integrado en `main` — fechas de commit, no de release
 
 ### 2026-12-14
