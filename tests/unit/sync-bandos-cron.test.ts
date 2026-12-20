@@ -73,6 +73,16 @@ describe('bandos cron validation order', () => {
     expect(cronWorker).not.toContain('/usr/bin/flock -n 9');
   });
 
+  it('stores retained worktrees in the private cache and reuses matching dependencies', () => {
+    expect(cronWorker).toContain(
+      'TEMP_ROOT="${PALOMARES_BANDOS_WORKTREE_ROOT:-${HOME:?HOME is required}/.cache/palomares-del-campo}"',
+    );
+    expect(cronWorker).toContain('/usr/bin/cmp -s "$PROJECT_ROOT/package.json"');
+    expect(cronWorker).toContain('/usr/bin/cmp -s "$PROJECT_ROOT/pnpm-lock.yaml"');
+    expect(cronWorker).toContain('ln -s "$PROJECT_ROOT/node_modules" "$WORKTREE_DIR/node_modules"');
+    expect(cronWorker).toContain('"$PNPM_BIN" install --frozen-lockfile --prefer-offline');
+  });
+
   it('fails closed from the interactive checkout without switching its branch or HEAD', () => {
     const home = mkdtempSync(path.join(os.tmpdir(), 'bandos-main-guard-'));
     const projectRoot = isolatedCheckout(home);
