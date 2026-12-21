@@ -14,7 +14,8 @@ if ! "$PYTHON_BIN" "$PROJECT_ROOT/scripts/cron-worktree-lock.py" --check; then
     bash "$PROJECT_ROOT/scripts/sync-bandos-cron-worker.sh" "$@"
 fi
 
-TEMP_ROOT="${TMPDIR:-/tmp}"
+# Keep retained failed worktrees on the disk-backed private cache, not /tmp's tmpfs.
+TEMP_ROOT="${PALOMARES_BANDOS_WORKTREE_ROOT:-${HOME:?HOME is required}/.cache/palomares-del-campo}"
 PNPM_BIN="${PNPM_BIN:-$(command -v pnpm || true)}"
 NODE_BIN="${NODE_BIN:-$(command -v node || true)}"
 GH_BIN="${GH_BIN:-$(command -v gh || true)}"
@@ -144,10 +145,17 @@ else
   /usr/bin/git worktree add --detach "$WORKTREE_DIR" origin/main
 
   PHASE='instalación de dependencias en el worktree'
-  (
-    cd "$WORKTREE_DIR"
-    "$PNPM_BIN" install --frozen-lockfile --prefer-offline
-  )
+  if [[ -d "$PROJECT_ROOT/node_modules" ]] &&
+    /usr/bin/cmp -s "$PROJECT_ROOT/package.json" "$WORKTREE_DIR/package.json" &&
+    /usr/bin/cmp -s "$PROJECT_ROOT/pnpm-lock.yaml" "$WORKTREE_DIR/pnpm-lock.yaml"
+  then
+    ln -s "$PROJECT_ROOT/node_modules" "$WORKTREE_DIR/node_modules"
+  else
+    (
+      cd "$WORKTREE_DIR"
+      "$PNPM_BIN" install --frozen-lockfile --prefer-offline
+    )
+  fi
 
   PHASE='descarga incremental del RSS municipal'
   (
