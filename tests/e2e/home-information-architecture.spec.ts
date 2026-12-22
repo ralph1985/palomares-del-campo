@@ -18,7 +18,7 @@ test.describe('home information architecture', () => {
       'href',
       '/agenda/',
     );
-    await expect(page.getByRole('link', { name: /Descubrir el pueblo/ })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: /Explorar el pueblo/ })).toHaveAttribute(
       'href',
       '/sobre-el-pueblo/',
     );

@@ -15,4 +15,4 @@ echo '→ Ejecutando ESLint...'
 pnpm lint
 
 echo '→ Ejecutando tests unitarios...'
-pnpm test
+env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR pnpm test
